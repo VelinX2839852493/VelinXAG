@@ -1,0 +1,9 @@
+node_modules/
+.pnpm-store/
+.env
+apps/electron/.dev/
+apps/electron/.package/
+release/
+
+data/
+.skills
