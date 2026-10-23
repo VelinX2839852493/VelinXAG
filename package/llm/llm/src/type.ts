@@ -1,7 +1,10 @@
 
-
+export interface Message {
+  role: 'system' | 'user' | 'assistant' | 'tool'
+  content: string
+}
 
 
 export interface LlmService{
-    chat(compose: string): String
+    chat(messages: Message[]): Promise<Response>
 }
