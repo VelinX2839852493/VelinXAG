@@ -33,10 +33,10 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
    */
   async chat(prompt: string): Promise<string> {
     const history = this.ctx.session.getHistory()
-
-    const system: Message = { role: 'system', content: '你是大鲸鱼' }
+    const system = this.ctx.systemPrompt.assemble()
+    const systems: Message = { role: 'system', content: system }
     const user: Message = { role: 'user', content: prompt }
-    const messages: Message[] = [ system, ...history, user]
+    const messages: Message[] = [ systems, ...history, user]
 
     const response = await this.ctx.llm.chat(messages)
     const data = await response.json()

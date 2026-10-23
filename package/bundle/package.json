@@ -14,6 +14,8 @@
     "plugin-manager": "workspace:*",
     "session": "workspace:*",
     "llm": "workspace:*",
-    "agent-loop": "workspace:*"
+    "agent-loop": "workspace:*",
+    "system-prompt": "workspace:*",
+    "persona": "workspace:*"
   }
 }

@@ -8,3 +8,7 @@
       name: llm
     - id: agent-loop-service
       name: agent-loop
+    - id: system-prompt-service
+      name: system-prompt
+    - id: persona-service
+      name: persona

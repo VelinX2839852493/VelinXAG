@@ -237,12 +237,18 @@ importers:
       llm:
         specifier: workspace:*
         version: link:../llm/llm
+      persona:
+        specifier: workspace:*
+        version: link:../preset/persona
       plugin-manager:
         specifier: workspace:*
         version: link:../core/plugin-manager
       session:
         specifier: workspace:*
         version: link:../session/session
+      system-prompt:
+        specifier: workspace:*
+        version: link:../core/system-prompt
 
   package/core/agent-loop:
     dependencies:
@@ -259,11 +265,15 @@ importers:
         specifier: ^4.0.5
         version: 4.0.5
 
+  package/core/system-prompt: {}
+
   package/llm/llm:
     dependencies:
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5
+
+  package/preset/persona: {}
 
   package/session/session:
     dependencies:
