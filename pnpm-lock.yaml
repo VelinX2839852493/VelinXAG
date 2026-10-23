@@ -211,6 +211,72 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  examples/boot/app-boot:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      agent-loop:
+        specifier: workspace:*
+        version: link:../../../package/core/agent-loop
+      llm:
+        specifier: workspace:*
+        version: link:../../../package/llm/llm
+
+  examples/core/agent-loop:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      llm:
+        specifier: workspace:*
+        version: link:../../../package/llm/llm
+
+  examples/llm/llm:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+
+  package/boot/app-boot:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      agent-loop:
+        specifier: workspace:*
+        version: link:../../core/agent-loop
+      llm:
+        specifier: workspace:*
+        version: link:../../llm/llm
+      plugin-manager:
+        specifier: workspace:*
+        version: link:../../core/plugin-manager
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+
+  package/core/agent-loop:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      llm:
+        specifier: workspace:*
+        version: link:../../llm/llm
+
+  package/core/plugin-manager:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+
+  package/llm/llm:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+
 packages:
 
   '@deepseek-ai/cordis@4.0.5':
@@ -533,6 +599,11 @@ packages:
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
+  yaml@2.9.1:
+    resolution: {integrity: sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==}
+    engines: {node: '>= 14.6'}
+    hasBin: true
+
 snapshots:
 
   '@deepseek-ai/cordis@4.0.5':
@@ -748,3 +819,5 @@ snapshots:
       '@typescript/typescript-win32-x64': 7.0.2
 
   undici-types@8.9.0: {}
+
+  yaml@2.9.1: {}

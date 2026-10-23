@@ -1,4 +1,6 @@
 import { Context } from '@deepseek-ai/cordis'
+import ChatCompletionsLlm from 'llm'
+import AgentLoopServiceImpl from 'agent-loop'
 
 // 声明自定义事件及其参数类型。
 declare module '@deepseek-ai/cordis' {
@@ -8,8 +10,12 @@ declare module '@deepseek-ai/cordis' {
 }
 
 const app = new Context()
+// 类继承service，里面自己注册
+await app.plugin(ChatCompletionsLlm)
+await app.plugin(AgentLoopServiceImpl)
+console.log(app.agentLoop.chat('你好'))
 
-// 注册插件，监听 hello 事件。
+// 类手动注册
 await app.plugin((ctx: Context) => {
   ctx.on('hello', (name) => {
     console.log(`Hello, ${name}!`)

@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.ts",
   "scripts": {
-    "start": "tsx package/boot/app-boot/index.ts",
+    "start": "tsx package/boot/app-boot/src/index.ts",
+    "examples": "tsx examples/boot/app-boot/src/index.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
