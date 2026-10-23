@@ -1,31 +1,50 @@
-import { } from 'llm'
+/**
+ * 实现单次对话编排：组合系统消息和用户输入，通过 LlmService 请求模型。
+ * 从 JSON 响应中提取助手文字，并将实现注册为 ctx.agentLoop。
+ * @author VelinX
+ * @date 2026-10-23
+ */
+import 'llm'
 import { Context, Service } from '@deepseek-ai/cordis'
 import type { AgentLoopService } from './type.ts'
 import type { Message } from 'llm'
 
 declare module '@deepseek-ai/cordis' {
+  /** 为 Cordis 上下文补充对话编排接口。 */
   interface Context {
-    agentLoop: AgentLoopServiceImpl
+    agentLoop: AgentLoopService
   }
 }
 
+/** 通过 LlmService 完成单次模型对话的接口实现。 */
 export default class AgentLoopServiceImpl extends Service implements AgentLoopService {
-  constructor(/*private*/ ctx: Context) {
+  /**
+   * 创建对话编排服务，并注册到当前上下文。
+   * @param ctx Cordis 提供的插件上下文。
+   */
+  constructor(ctx: Context) {
     super(ctx, 'agentLoop')
   }
 
+  /**
+   * 添加系统提示并调用模型，提取响应中的助手回复。
+   * @param prompt 用户输入的文本。
+   * @returns 第一条模型回复的文本内容。
+   */
   async chat(prompt: string): Promise<string> {
+    const history = this.ctx.session.getHistory()
 
-    const system: Message= { role: "system", content: "你是大鲸鱼" }
+    const system: Message = { role: 'system', content: '你是大鲸鱼' }
     const user: Message = { role: 'user', content: prompt }
-    const messages: Message[] = [system, user]
+    const messages: Message[] = [ system, ...history, user]
+
     const response = await this.ctx.llm.chat(messages)
     const data = await response.json()
-    // console.log('AgentLoopServiceImpl chat response:', response)
-    // console.log('AgentLoopServiceImpl chat data', data)
-    // console.log('AgentLoopServiceImpl chat data.choices[0].message.content\n', data.choices[0].message.content)
+    const assistant: Message = { role: 'assistant', content: data.choices[0].message.content }
 
-
-    return  data.choices[0].message.content
+    console.log('AgentLoopServiceImpl.chat: ',messages)
+    this.ctx.session.append(user)
+    this.ctx.session.append(assistant)
+    return data.choices[0].message.content
   }
-} 
+}

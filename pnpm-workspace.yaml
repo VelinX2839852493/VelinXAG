@@ -2,5 +2,6 @@ allowBuilds:
   esbuild: true
 packages:
   - 'package/*/*'
-  - 'examples/*/*'
+  # - 'examples/*/*'
   - 'apps/*'
+  - 'package/bundle'

@@ -1,0 +1,22 @@
+# llm
+
+Chat Completions HTTP 服务，负责发送消息数组并返回原始响应。
+
+## 接口与实现
+
+- `src/type.ts` 定义 `Message` 与 `LlmService`。包入口仅转导 `agent-loop` 实际使用的 `Message`，`LlmService` 在包内使用。
+- 默认导出的 `ChatCompletionsLlmImpl` 继承 Cordis `Service` 并实现 `LlmService`。
+- 注册插件后通过 `ctx.llm: LlmService` 使用。
+- `chat(messages: Message[]): Promise<Response>` 发送非流式请求；调用方读取响应正文并处理 HTTP 状态码。
+
+## 环境变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `OPENAI_API_URL` | 完整的 Chat Completions 请求地址 |
+| `OPENAI_API_KEY` | 请求使用的 API 密钥 |
+| `OPENAI_MODEL` | 请求使用的模型标识 |
+
+变量在创建服务实例时读取。启动前需加载环境变量，例如从仓库根目录运行 `pnpm startTest`。
+
+当前仅检查接口地址是否存在，不会自动重试，也不会将非成功 HTTP 状态转换为异常。

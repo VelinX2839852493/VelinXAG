@@ -2,6 +2,8 @@
 - insert:
     - id: plugin-manager
       name: plugin-manager
+    - id: session-service
+      name: session
     - id: chat-completions-llm
       name: llm
     - id: agent-loop-service

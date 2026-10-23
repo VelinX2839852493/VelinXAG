@@ -43,5 +43,7 @@
     "noUncheckedSideEffectImports": true,
     "moduleDetection": "force",
     "skipLibCheck": true,
-  }
+  },
+  "include": ["apps/**/*.ts", "package/**/*.ts"],
+  "exclude": ["examples", "node_modules"]
 }
