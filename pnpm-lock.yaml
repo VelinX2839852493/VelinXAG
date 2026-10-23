@@ -211,6 +211,15 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  apps/cli:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      app-boot:
+        specifier: workspace:*
+        version: link:../../package/boot/app-boot
+
   examples/boot/app-boot:
     dependencies:
       '@deepseek-ai/cordis':

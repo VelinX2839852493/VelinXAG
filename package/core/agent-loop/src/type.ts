@@ -1,5 +1,6 @@
 
 
 export interface AgentLoopService{
-  chat(): Promise<string>
+
+  chat(prompt: string): Promise<string>
 }

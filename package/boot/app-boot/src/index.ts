@@ -1,5 +1,5 @@
 import { Context } from '@deepseek-ai/cordis'
-import {readDesktopPlugins} from './profile.ts'
+import { readDesktopPlugins } from './profile.ts'
 
 
 
@@ -10,18 +10,22 @@ declare module '@deepseek-ai/cordis' {
   }
 }
 
-const desktopPlugins = readDesktopPlugins('./package/bundle/cordis.patch.yml')
 
-const ctx = new Context()
+export default async function boot(appName: string): Promise<Context> {
+  const desktopPlugins = readDesktopPlugins('./package/bundle/cordis.patch.yml')
 
-for (const plugin of desktopPlugins){
-  const module = await import(plugin.name) 
-  await ctx.plugin(module.default)
+  const ctx = new Context()
+
+  for (const plugin of desktopPlugins) {
+    const module = await import(plugin.name)
+    await ctx.plugin(module.default)
+  }
+
+  ctx.pluginManager.registerPlugin()
+
+  // // 释放插件和事件监听。
+  // await ctx.fiber.dispose()
+
+  return ctx
 }
 
-ctx.pluginManager.registerPlugin()
-  
-await ctx.agentLoop.chat()
-
-// 释放插件和事件监听。
-await ctx.fiber.dispose()
