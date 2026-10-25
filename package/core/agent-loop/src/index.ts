@@ -47,7 +47,7 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
       // 组装提示词
       const systems: Message = { role: 'system', content: system }
 
-      const messages: Message[] = [systems, ...history, user]
+      const messages: Message[] = [systems, ...history]
 
       // 调用模型并处理响应
       const response = await this.ctx.llm.chat(messages, tools)
