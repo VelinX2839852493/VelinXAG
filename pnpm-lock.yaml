@@ -237,6 +237,9 @@ importers:
       agent-loop:
         specifier: workspace:*
         version: link:../core/agent-loop
+      agent-tools:
+        specifier: workspace:*
+        version: link:../core/tools
       llm:
         specifier: workspace:*
         version: link:../llm/llm
@@ -252,6 +255,9 @@ importers:
       system-prompt:
         specifier: workspace:*
         version: link:../core/system-prompt
+      time:
+        specifier: workspace:*
+        version: link:../tools/time
 
   package/core/agent-loop:
     dependencies:
@@ -270,11 +276,20 @@ importers:
 
   package/core/system-prompt: {}
 
+  package/core/tools:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+
   package/llm/llm:
     dependencies:
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5
+      agent-tools:
+        specifier: workspace:*
+        version: link:../../core/tools
 
   package/preset/persona: {}
 
@@ -283,6 +298,12 @@ importers:
       llm:
         specifier: workspace:*
         version: link:../../llm/llm
+
+  package/tools/time:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
 
 packages:
 

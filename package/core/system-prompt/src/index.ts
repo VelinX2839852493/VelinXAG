@@ -12,9 +12,9 @@ export default class SystemPromptServiceImpl extends Service implements SystemPr
 
     private sections: string[] = []
     /**
- * 创建插件管理器，并注册到当前上下文。
- * @param ctx Cordis 提供的插件上下文。
- */
+     * 创建插件管理器，并注册到当前上下文。
+     * @param ctx Cordis 提供的插件上下文。
+     */
     constructor(ctx: Context) {
         super(ctx, 'systemPrompt')
         this.sections.push("你是cloude，帮助用户完成任务。")

@@ -5,16 +5,35 @@
  * @date 2026-10-23
  */
 
+import type { ToolDefinition } from "agent-tools/src/type.ts";
+
 /** 一条对话消息，包含发送角色和文本内容。 */
 export interface Message {
   role: 'system' | 'user' | 'assistant' | 'tool'
-  content: string|(
-        | { type: 'text'; text: string }
-        | {
-            type: 'image_url'
-            image_url: { url: string }
-        }
-    )[]
+  
+  content: string | (
+    | { type: 'text'; text: string }
+    | {
+      type: 'image_url'
+      image_url: { url: string }
+    }
+  )[]
+  
+  // DeepSeek 返回的思考内容，使用工具时需要保留并回传。
+  reasoning_content?: string
+
+  // assistant 消息：模型请求执行的工具列表。
+  tool_calls?: {
+    id: string
+    type: 'function'
+    function: {
+      name: string
+      arguments: string
+    }
+  }[]
+
+  // tool 消息：说明这个结果对应哪一次工具调用。
+  tool_call_id?: string
 }
 
 
@@ -25,5 +44,5 @@ export interface LlmService {
    * @param messages 按对话顺序排列的消息数组。
    * @returns 尚未读取正文的 HTTP 响应，调用方负责读取并处理状态码。
    */
-  chat(messages: Message[]): Promise<Response>
+  chat(messages: Message[], tools: ToolDefinition[]): Promise<Response>
 }

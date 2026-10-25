@@ -12,3 +12,7 @@
       name: system-prompt
     - id: persona-service
       name: persona
+    - id: agent-tools-service
+      name: agent-tools
+    - id: time-tool
+      name: time

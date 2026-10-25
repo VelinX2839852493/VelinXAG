@@ -16,6 +16,8 @@
     "llm": "workspace:*",
     "agent-loop": "workspace:*",
     "system-prompt": "workspace:*",
-    "persona": "workspace:*"
+    "persona": "workspace:*",
+    "agent-tools": "workspace:*",
+    "time": "workspace:*"
   }
 }

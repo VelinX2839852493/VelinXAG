@@ -31,27 +31,53 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
    * @param prompt 用户输入的文本。
    * @returns 第一条模型回复的文本内容。
    */
-  async chat(prompt:Message['content']): Promise<string> {
-    //得到提示词
+  async chat(prompt: Message['content']): Promise<string> {
+
+    //得到历史消息
     const history = this.ctx.session.getHistory()
+
+    //得到组装
     const system = this.ctx.systemPrompt.assemble()
-
-    // 组装提示词
-    const systems: Message = { role: 'system', content: system }
+    const tools = this.ctx.agentTools.assemble()
     const user: Message = { role: 'user', content: prompt }
-    const messages: Message[] = [systems, ...history, user]
-
-    // 调用模型并处理响应
-    const response = await this.ctx.llm.chat(messages)
-    const data = await response.json()
-    const assistant: Message = { role: 'assistant', content: data.choices[0].message.content }
-
-    console.log('AgentLoopServiceImpl.chat: ', messages)
-
     this.ctx.session.append(user)
-    this.ctx.session.append(assistant)
-    
-    return data.choices[0].message.content
 
+    while (true) {
+
+      // 组装提示词
+      const systems: Message = { role: 'system', content: system }
+
+      const messages: Message[] = [systems, ...history, user]
+
+      // 调用模型并处理响应
+      const response = await this.ctx.llm.chat(messages, tools)
+      const data = await response.json()
+      const assistant = data.choices[0].message
+
+      this.ctx.session.append(assistant)
+
+      // 不用工具则返回
+      if (!assistant.tool_calls?.length) {
+        return assistant.content
+      }
+
+      // 循环调用工具
+      for (const tool_call of assistant.tool_calls) {
+        // 执行工具
+        const resule = await this.ctx.agentTools.execute(
+          tool_call.function.name,
+          JSON.parse(tool_call.function.arguments)
+        )
+
+        // 记录工具
+        this.ctx.session.append({
+          role: 'tool',
+          tool_call_id: tool_call.id,
+          content: JSON.stringify(resule ?? null),
+        })
+      }
+
+    }
+    
   }
 }
