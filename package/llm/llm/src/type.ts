@@ -8,7 +8,13 @@
 /** 一条对话消息，包含发送角色和文本内容。 */
 export interface Message {
   role: 'system' | 'user' | 'assistant' | 'tool'
-  content: string
+  content: string|(
+        | { type: 'text'; text: string }
+        | {
+            type: 'image_url'
+            image_url: { url: string }
+        }
+    )[]
 }
 
 

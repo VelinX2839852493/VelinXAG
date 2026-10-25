@@ -5,6 +5,8 @@
  * @date 2026-10-23
  */
 
+import type { Message } from 'llm'
+
 /** 对话编排服务接口，由 AgentLoopServiceImpl 实现。 */
 export interface AgentLoopService {
   /**
@@ -12,5 +14,5 @@ export interface AgentLoopService {
    * @param prompt 用户输入的文本。
    * @returns 模型返回的助手回复文字。
    */
-  chat(prompt: string): Promise<string>
+  chat(prompt: Message['content']): Promise<string>
 }

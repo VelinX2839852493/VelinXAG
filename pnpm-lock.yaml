@@ -200,6 +200,9 @@ importers:
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5
+      '@snowluma/sdk':
+        specifier: ^2.1.1
+        version: 2.1.1
     devDependencies:
       '@types/node':
         specifier: ^26.6.5
@@ -454,6 +457,10 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@snowluma/sdk@2.1.1':
+    resolution: {integrity: sha512-LurQVR2UYxTJXNK7rjMbgpzzmZa0hBfgTx1UGM+3b0h44z8iwgvl1T3p/98AwOv9kaz0O/5e0sfThQCUwV9KnQ==}
+    engines: {node: ^24.22.1 || >=26.12.1}
+
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
@@ -694,6 +701,8 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@snowluma/sdk@2.1.1': {}
 
   '@standard-schema/spec@1.1.0': {}
 
