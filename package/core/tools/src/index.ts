@@ -5,6 +5,7 @@ import type {
     ToolDefinition,
     agentToolService,
 } from './type.ts'
+import type { Message } from 'llm'
 
 
 declare module '@deepseek-ai/cordis' {
@@ -32,7 +33,7 @@ export default class agentToolServiceImpl extends Service implements agentToolSe
     assemble(): ToolDefinition[] {
         return [...this.tools.values()].map(tool => tool.definition)
     }
-    execute(name: string, args: unknown): Promise<unknown> {
+    execute(name: string, args: unknown): Promise<Message> {
         const tool = this.tools.get(name)
         if (!tool) {
             throw new Error(`Tool not found: ${name}`)

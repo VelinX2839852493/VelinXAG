@@ -1,4 +1,8 @@
-
+/**
+ * 注册北京时间查询工具，将查询结果作为 tool 消息返回给对话循环。
+ * @author VelinX
+ * @date 2026-10-26
+ */
 import { Context, Service } from '@deepseek-ai/cordis'
 
 export default class SystemPromptServiceImpl extends Service {
@@ -24,10 +28,14 @@ export default class SystemPromptServiceImpl extends Service {
                 },
             },
 
+            /** 查询当前北京时间，返回模型可接收的工具消息。 */
             async execute() {
                 return {
-                    time: new Date().toLocaleString('zh-CN', {
-                        timeZone: 'Asia/Shanghai',
+                    role: 'tool',
+                    content: JSON.stringify({
+                        time: new Date().toLocaleString('zh-CN', {
+                            timeZone: 'Asia/Shanghai',
+                        }),
                     }),
                 }
             },

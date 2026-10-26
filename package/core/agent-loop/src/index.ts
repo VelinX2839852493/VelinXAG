@@ -8,7 +8,7 @@
 import { Context, Service } from '@deepseek-ai/cordis'
 import type { AgentLoopService } from './type.ts'
 import type { Message } from 'llm'
-import type{Agent} from "agent"
+import type { Agent } from "agent"
 
 
 declare module '@deepseek-ai/cordis' {
@@ -40,17 +40,17 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
     }
     agent.status = 'running'
 
-    //得到历史消息
-    const memory = agent.session.getHistory()
-
-    //得到组装
-    const system = this.ctx.systemPrompt.assemble()
-    const tools = this.ctx.agentTools.assemble()
     const user: Message = { role: 'user', content: prompt }
     agent.session.append(user)
 
     while (true) {
 
+      //得到历史消息
+      const memory = agent.session.getHistory()
+
+      //得到组装
+      const system = this.ctx.systemPrompt.assemble()
+      const tools = this.ctx.agentTools.assemble()
       // 组装提示词
       const systems: Message = { role: 'system', content: system }
       const messages: Message[] = [systems, ...memory]
@@ -82,7 +82,7 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
         agent.session.append({
           role: 'tool',
           tool_call_id: tool_call.id,
-          content: JSON.stringify(resule ?? null),
+          content: resule.content,
         })
       }
 

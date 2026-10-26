@@ -1,3 +1,4 @@
+import type { Message } from "llm"
 
 //单个工具定义
 export interface ToolDefinition {
@@ -19,7 +20,7 @@ export interface AgentTool {
      * @param args 模型传入、已经过 JSON 解析的参数，执行时仍需校验。
      * @returns 工具执行结果。
      */
-    execute(args: unknown): Promise<unknown>
+    execute(args: unknown): Promise<Message>
 }
 
 
@@ -31,5 +32,5 @@ export interface agentToolService {
     assemble(): ToolDefinition[]
 
     /** 按名字执行工具。 */
-    execute(name: string, args: unknown): Promise<unknown>
+    execute(name: string, args: unknown): Promise<Message>
 }
