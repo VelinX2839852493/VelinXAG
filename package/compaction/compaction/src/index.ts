@@ -11,6 +11,8 @@ declare module '@deepseek-ai/cordis' {
 }
 
 export default class CompactionServiceImpl extends Service implements CompactionService {
+
+    static inject = ['llm']
     constructor(context: Context) {
         super(context, "compaction");
     }

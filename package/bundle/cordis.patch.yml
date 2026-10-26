@@ -2,24 +2,35 @@
 - insert:
     - id: plugin-manager
       name: plugin-manager
+      required: true
     - id: session-service
       name: session
+      required: true
     - id: chat-completions-llm
       name: llm
+      required: true
     - id: agent-loop-service
       name: agent-loop
+      required: true
     - id: system-prompt-service
       name: system-prompt
+      required: true
     - id: persona-service
       name: persona
+      required: true
     - id: agent-tools-service
       name: agent-tools
+      required: true
     - id: time-tool
       name: time
+      required: true
     - id: compaction-service
       name: compaction
+      required: true
     - id: qq-tool
       name: qq-tool
+      required: true
     - id: qq-conversation-service
       name: qq-tool/conversation
+      required: true
 

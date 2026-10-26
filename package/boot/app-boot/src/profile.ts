@@ -11,6 +11,7 @@ import { parse } from 'yaml'
 export interface DesktopPlugin {
     id: string
     name: string
+    required:boolean
 }
 
 /** 当前支持的补丁结构，每一层包含一个插件插入列表。 */

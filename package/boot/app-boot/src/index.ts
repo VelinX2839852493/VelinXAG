@@ -46,9 +46,13 @@ export default async function boot(appName: string): Promise<Context> {
     if (appName === 'cli' && (plugin.name === 'qq-tool' || plugin.name === 'qq-tool/conversation')) continue
 
 
+    if (!plugin.required) {
+      continue
+    }
     const modulePath = bundleRequire.resolve(plugin.name)
     const module = await import(pathToFileURL(modulePath).href)
 
+    //注册插件
     await ctx.plugin(module.default)
     // const module = await import(plugin.name)
     // await ctx.plugin(module.default)

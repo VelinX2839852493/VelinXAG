@@ -20,6 +20,9 @@ declare module '@deepseek-ai/cordis' {
 
 /** 通过 LlmService 完成单次模型对话的接口实现。 */
 export default class AgentLoopServiceImpl extends Service implements AgentLoopService {
+
+  static inject = ['llm', 'systemPrompt', 'agentTools', 'compaction']
+
   /**
    * 创建对话编排服务，并注册到当前上下文。
    * @param ctx Cordis 提供的插件上下文。
