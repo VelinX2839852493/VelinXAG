@@ -16,3 +16,10 @@
       name: agent-tools
     - id: time-tool
       name: time
+    - id: compaction-service
+      name: compaction
+    - id: qq-tool
+      name: qq-tool
+    - id: qq-conversation-service
+      name: qq-tool/conversation
+

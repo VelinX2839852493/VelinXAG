@@ -43,6 +43,9 @@ export default async function boot(appName: string): Promise<Context> {
   const ctx = new Context()
 
   for (const plugin of desktopPlugins) {
+    if (appName === 'cli' && (plugin.name === 'qq-tool' || plugin.name === 'qq-tool/conversation')) continue
+
+
     const modulePath = bundleRequire.resolve(plugin.name)
     const module = await import(pathToFileURL(modulePath).href)
 

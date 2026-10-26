@@ -240,6 +240,9 @@ importers:
       agent-tools:
         specifier: workspace:*
         version: link:../core/tools
+      compaction:
+        specifier: workspace:*
+        version: link:../compaction/compaction
       llm:
         specifier: workspace:*
         version: link:../llm/llm
@@ -249,6 +252,9 @@ importers:
       plugin-manager:
         specifier: workspace:*
         version: link:../core/plugin-manager
+      qq-tool:
+        specifier: workspace:*
+        version: link:../qq/qq-tool
       session:
         specifier: workspace:*
         version: link:../session/session
@@ -258,6 +264,15 @@ importers:
       time:
         specifier: workspace:*
         version: link:../tools/time
+
+  package/compaction/compaction:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      llm:
+        specifier: workspace:*
+        version: link:../../llm/llm
 
   package/core/agent-loop:
     dependencies:
@@ -292,6 +307,21 @@ importers:
         version: link:../../core/tools
 
   package/preset/persona: {}
+
+  package/qq/qq-tool:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      '@snowluma/sdk':
+        specifier: ^2.1.1
+        version: 2.1.1
+      agent-tools:
+        specifier: workspace:*
+        version: link:../../core/tools
+      jsonrepair:
+        specifier: ^3.15.0
+        version: 3.15.0
 
   package/session/session:
     dependencies:
@@ -618,6 +648,10 @@ packages:
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
 
+  jsonrepair@3.15.0:
+    resolution: {integrity: sha512-wy8OTjwsJwQRnQJkKnMJJ9vcytRdBPAgIF/Hy6+s1dAj42BHMKiyL8JzEieIl3JY7idt8eyHwBWTO8mh/+mtwA==}
+    hasBin: true
+
   tsx@4.23.15:
     resolution: {integrity: sha512-Yiex1Ovn8z2xPpOWckIiysV1SSyRMY9BkLF++q0yKiDxCqRhosKfMg3janKkiLBwZ5c/YryloKwGZcrEmtwxKw==}
     engines: {node: '>=18.0.0'}
@@ -822,6 +856,8 @@ snapshots:
 
   fsevents@2.3.3:
     optional: true
+
+  jsonrepair@3.15.0: {}
 
   tsx@4.23.15:
     dependencies:

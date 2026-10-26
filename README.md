@@ -4,10 +4,23 @@
 
 ## 启动
 
-在根目录 `.env` 中配置 `OPENAI_API_URL`、`OPENAI_API_KEY` 和 `OPENAI_MODEL`，然后执行：
+在根目录 `.env` 中配置 `OPENAI_API_URL`、`OPENAI_API_KEY`、`OPENAI_MODEL`和`SystemPrompt`，然后执行：
 
 ```powershell
 pnpm install
 pnpm startTest
 ```
+
+## 进度
+
+### 核心搭建
+agent-loop是核心循环
+
+历史(session)组装
+提示词组装
+工具组装及调用
+
+
+
+
 

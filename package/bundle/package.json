@@ -18,6 +18,8 @@
     "system-prompt": "workspace:*",
     "persona": "workspace:*",
     "agent-tools": "workspace:*",
-    "time": "workspace:*"
+    "time": "workspace:*",
+    "compaction": "workspace:*",
+    "qq-tool": "workspace:*"
   }
 }

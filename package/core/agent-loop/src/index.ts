@@ -4,7 +4,7 @@
  * @author VelinX
  * @date 2026-10-23
  */
-import 'llm'
+
 import { Context, Service } from '@deepseek-ai/cordis'
 import type { AgentLoopService } from './type.ts'
 import type { Message } from 'llm'
@@ -34,7 +34,7 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
   async chat(prompt: Message['content']): Promise<string> {
 
     //得到历史消息
-    const history = this.ctx.session.getHistory()
+    const memory = this.ctx.session.getHistory()
 
     //得到组装
     const system = this.ctx.systemPrompt.assemble()
@@ -46,8 +46,9 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
 
       // 组装提示词
       const systems: Message = { role: 'system', content: system }
+      const messages: Message[] = [systems, ...memory]
 
-      const messages: Message[] = [systems, ...history]
+      this.ctx.compaction.compactIfNeeded(messages)
 
       // 调用模型并处理响应
       const response = await this.ctx.llm.chat(messages, tools)

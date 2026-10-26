@@ -56,17 +56,17 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
     }
     const response = await fetch(this.apiUrl, json)
 
-    console.log(
-      '发送 JSON：\n',
-      JSON.stringify(JSON.parse(json.body), null, 2),
-      '\n',
-    )
-    const responseData = await response.clone().json()
+    // console.log(
+    //   '发送 JSON：\n',
+    //   JSON.stringify(JSON.parse(json.body), null, 2),
+    //   '\n',
+    // )
+    // const responseData = await response.clone().json()
 
-    console.log(
-      '返回 JSON：\n',
-      JSON.stringify(responseData, null, 2),
-      '\n',)
+    // console.log(
+    //   '返回 JSON：\n',
+    //   JSON.stringify(responseData, null, 2),
+    //   '\n',)
 
     return response
   }
