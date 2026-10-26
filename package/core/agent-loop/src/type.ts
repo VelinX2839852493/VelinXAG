@@ -6,13 +6,15 @@
  */
 
 import type { Message } from 'llm'
+import type{Agent} from "agent"
 
 /** 对话编排服务接口，由 AgentLoopServiceImpl 实现。 */
 export interface AgentLoopService {
   /**
    * 处理一次用户输入。
+   * @param agent 用户代理对象。
    * @param prompt 用户输入的文本。
    * @returns 模型返回的助手回复文字。
    */
-  chat(prompt: Message['content']): Promise<string>
+  chat(agent: Agent, prompt: Message['content']): Promise<string>
 }

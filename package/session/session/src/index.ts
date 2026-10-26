@@ -1,7 +1,7 @@
 import type{ SessionService } from "./type.ts"
 import type{ Message } from "llm"
 import { Context, Service } from '@deepseek-ai/cordis'
-
+export type{ SessionService } from "./type.ts"
 
 declare module '@deepseek-ai/cordis' {
   /** 为 Cordis 上下文补充模型服务接口。 */

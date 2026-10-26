@@ -8,6 +8,8 @@
 import { Context, Service } from '@deepseek-ai/cordis'
 import type { AgentLoopService } from './type.ts'
 import type { Message } from 'llm'
+import type{Agent} from "agent"
+
 
 declare module '@deepseek-ai/cordis' {
   /** 为 Cordis 上下文补充对话编排接口。 */
@@ -31,16 +33,21 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
    * @param prompt 用户输入的文本。
    * @returns 第一条模型回复的文本内容。
    */
-  async chat(prompt: Message['content']): Promise<string> {
+  async chat(agent: Agent, prompt: Message['content']): Promise<string> {
+
+    if (agent.status === 'running') {
+      throw new Error('当前 Agent 正在处理消息')
+    }
+    agent.status = 'running'
 
     //得到历史消息
-    const memory = this.ctx.session.getHistory()
+    const memory = agent.session.getHistory()
 
     //得到组装
     const system = this.ctx.systemPrompt.assemble()
     const tools = this.ctx.agentTools.assemble()
     const user: Message = { role: 'user', content: prompt }
-    this.ctx.session.append(user)
+    agent.session.append(user)
 
     while (true) {
 
@@ -55,10 +62,11 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
       const data = await response.json()
       const assistant = data.choices[0].message
 
-      this.ctx.session.append(assistant)
+      agent.session.append(assistant)
 
       // 不用工具则返回
       if (!assistant.tool_calls?.length) {
+        agent.status = 'idle'
         return assistant.content
       }
 
@@ -71,7 +79,7 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
         )
 
         // 记录工具
-        this.ctx.session.append({
+        agent.session.append({
           role: 'tool',
           tool_call_id: tool_call.id,
           content: JSON.stringify(resule ?? null),
@@ -79,6 +87,5 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
       }
 
     }
-    
   }
 }

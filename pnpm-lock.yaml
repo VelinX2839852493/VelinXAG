@@ -219,6 +219,9 @@ importers:
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5
+      agent:
+        specifier: workspace:*
+        version: link:../../package/core/agent
       app-boot:
         specifier: workspace:*
         version: link:../../package/boot/app-boot
@@ -274,11 +277,23 @@ importers:
         specifier: workspace:*
         version: link:../../llm/llm
 
+  package/core/agent:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      session:
+        specifier: workspace:*
+        version: link:../../session/session
+
   package/core/agent-loop:
     dependencies:
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5
+      agent:
+        specifier: workspace:*
+        version: link:../agent
       llm:
         specifier: workspace:*
         version: link:../../llm/llm

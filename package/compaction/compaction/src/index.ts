@@ -38,6 +38,11 @@ export default class CompactionServiceImpl extends Service implements Compaction
         const estimatedTokens =
             Math.ceil(characters / 4) + options.length * 4
 
+        if (estimatedTokens > 500000) {
+            console.log('消息条数：', options.length)
+            console.log('估算文本 token 数：', estimatedTokens)
+            return true
+        }
         console.log('消息条数：', options.length)
         console.log('估算文本 token 数：', estimatedTokens)
 

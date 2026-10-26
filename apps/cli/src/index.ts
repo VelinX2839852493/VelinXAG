@@ -6,8 +6,16 @@
  */
 import boot from 'app-boot'
 import { createInterface } from 'node:readline/promises'
+import type { Agent } from 'agent'
 
 const ctx = await boot('cli')
+
+// 同一次 CLI 会话持续使用这个对象。
+const agent: Agent = {
+  session: ctx.session,
+  status: 'idle',
+}
+
 const terminal = createInterface({
   input: process.stdin,
   output: process.stdout
@@ -16,7 +24,7 @@ const terminal = createInterface({
 while (true) {
   try {
     const input = await terminal.question('请输入问题：')
-    const reply = await ctx.agentLoop.chat(input)
+    const reply = await ctx.agentLoop.chat(agent,input)
 
     console.log(`\n助手：${reply}\n`)
   } catch (error) {
