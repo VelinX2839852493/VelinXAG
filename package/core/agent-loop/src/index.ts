@@ -6,7 +6,7 @@
  */
 
 import { Context, Service } from '@deepseek-ai/cordis'
-import type { AgentLoopService } from './type.ts'
+import type { AgentLoopService, PreparedStep } from './type.ts'
 import type { Message } from 'llm'
 import type { Agent } from "agent"
 
@@ -21,7 +21,7 @@ declare module '@deepseek-ai/cordis' {
 /** 通过 LlmService 完成单次模型对话的接口实现。 */
 export default class AgentLoopServiceImpl extends Service implements AgentLoopService {
 
-  static inject = ['llm', 'systemPrompt', 'agentTools', 'compaction']
+  static inject = ['llm', 'systemPrompt', 'agentTools']
 
   /**
    * 创建对话编排服务，并注册到当前上下文。
@@ -48,21 +48,19 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
 
     while (true) {
 
-      //得到组装
-      const system = this.ctx.systemPrompt.assemble()
-      const tools = this.ctx.agentTools.assemble()
-
-      // 组装提示词
-      const systems: Message = { role: 'system', content: system }
-
-      agent.session.setRequestHeader(systems)
-      const memory = await this.preStep(agent)
+      const prepared = await this.preStep(agent)
 
       //组装回复
-      const messages: Message[] = [systems, ...memory]
+      const messages: Message[] = [
+        {
+          role: 'system',
+          content: prepared.assembly.system,
+        },
+        ...prepared.memory,
+      ]
 
       // 调用模型并处理响应
-      const response = await this.ctx.llm.chat(messages, tools)
+      const response = await this.ctx.llm.chat(messages, prepared.assembly.tools)
       const data = await response.json()
       const assistant = data.choices[0].message
 
@@ -93,15 +91,27 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
     }
   }
 
-  private async preStep(agent: Agent):Promise<Message[]>{
-    const payload = {
-      agent,
-      memory : agent.session.getHistory().slice()
+  private async preStep(agent: Agent): Promise<PreparedStep> {
+
+    // 调用两个插件服务，取得本步的数据。
+    const assembly = {
+      system: this.ctx.systemPrompt.assemble(),
+      tools: this.ctx.agentTools.assemble(),
     }
 
+    //提示词修饰
+    const payload = {
+      agent,
+      memory: agent.session.getHistory().slice()
+    }
+    const systems : Message = { role: 'system', content: assembly.system }
+    agent.session.setRequestHeader(systems)
     await this.ctx.serial('agent/pre-step', payload)
 
-    return payload.memory
+    return {
+      assembly,
+      memory: payload.memory
+    }
   }
-  
+
 }

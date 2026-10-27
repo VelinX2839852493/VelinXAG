@@ -7,6 +7,17 @@
 
 import type { Message } from 'llm'
 import type{Agent} from "agent"
+import type { ToolDefinition } from 'agent-tools'
+
+export interface PromptAssembly{
+  system:string
+  tools:ToolDefinition[]
+}
+
+export interface PreparedStep {
+  assembly: PromptAssembly
+  memory: Message[]
+}
 
 /** 对话编排服务接口，由 AgentLoopServiceImpl 实现。 */
 export interface AgentLoopService {

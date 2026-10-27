@@ -7,6 +7,10 @@ import type {
 } from './type.ts'
 import type { Message } from 'llm'
 
+export type {
+    ToolDefinition
+} from './type.ts'
+
 
 declare module '@deepseek-ai/cordis' {
     /** 为 Cordis 上下文补充对话编排接口。 */

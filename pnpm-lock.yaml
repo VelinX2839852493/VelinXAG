@@ -300,6 +300,9 @@ importers:
       agent:
         specifier: workspace:*
         version: link:../agent
+      agent-tools:
+        specifier: workspace:*
+        version: link:../tools
       llm:
         specifier: workspace:*
         version: link:../../llm/llm
