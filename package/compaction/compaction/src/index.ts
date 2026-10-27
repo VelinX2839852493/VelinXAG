@@ -1,6 +1,7 @@
 
 import type { CompactionService } from "./type.ts"
 import { Context, Service } from '@deepseek-ai/cordis'
+import type { Agent } from "agent";
 import type { Message } from "llm";
 
 declare module '@deepseek-ai/cordis' {
@@ -17,9 +18,11 @@ export default class CompactionServiceImpl extends Service implements Compaction
         super(context, "compaction");
     }
 
-    async compactIfNeeded(options: Message[]): Promise<boolean> {
+    async compactIfNeeded(agent: Agent): Promise<boolean> {
         let characters = 0
 
+        const options = [agent.session.requestHeader(), ...agent.session.getHistory()]
+        
         for (const message of options) {
             if (typeof message.content === 'string') {
                 characters += message.content.length

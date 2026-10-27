@@ -57,8 +57,10 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
       // 组装提示词
       const systems: Message = { role: 'system', content: system }
       const messages: Message[] = [systems, ...memory]
+      
+      agent.session.setRequestHeader(systems)
 
-      this.ctx.compaction.compactIfNeeded(messages)
+      this.ctx.compaction.compactIfNeeded(agent)
 
       // 调用模型并处理响应
       const response = await this.ctx.llm.chat(messages, tools)

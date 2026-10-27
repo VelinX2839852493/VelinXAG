@@ -273,6 +273,9 @@ importers:
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5
+      agent:
+        specifier: workspace:*
+        version: link:../../core/agent
       llm:
         specifier: workspace:*
         version: link:../../llm/llm

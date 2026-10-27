@@ -1,6 +1,6 @@
-import type{Message} from "llm"
+import type{Agent} from "agent"
 
 
 export interface CompactionService {
-    compactIfNeeded(options: Message[]): Promise<boolean>;
+    compactIfNeeded(options: Agent): Promise<boolean>;
 }

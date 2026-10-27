@@ -19,4 +19,8 @@ export interface SessionService{
      * @returns 按追加顺序排列的消息数组。
      */
     getHistory(): Message[]
+
+    requestHeader(): Message
+
+    setRequestHeader(header: Message): void
 }

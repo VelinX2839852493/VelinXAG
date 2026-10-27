@@ -13,6 +13,7 @@ declare module '@deepseek-ai/cordis' {
 export default class SessionServiceImpl extends Service implements SessionService {
 
   private history: Message[] = []
+  private header: Message = { role: 'system', content: '' }
 
   constructor(ctx: Context) {
     super(ctx, 'session')
@@ -23,6 +24,13 @@ export default class SessionServiceImpl extends Service implements SessionServic
   }
   getHistory(): Message[] {
     return this.history
+  }
+
+  requestHeader(): Message {
+    return this.header
+  }
+  setRequestHeader(header: Message): void {
+    this.header = header
   }
 
 }
