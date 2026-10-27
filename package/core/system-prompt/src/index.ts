@@ -1,4 +1,4 @@
-import type { SystemPromptService } from './type.ts'
+import type { PromptSection, SystemPromptService } from './type.ts'
 import { Context, Service } from '@deepseek-ai/cordis'
 
 declare module '@deepseek-ai/cordis' {
@@ -10,7 +10,7 @@ declare module '@deepseek-ai/cordis' {
 
 export default class SystemPromptServiceImpl extends Service implements SystemPromptService {
 
-    private sections: string[] = []
+    private sections: PromptSection[] = []
     /**
      * 创建插件管理器，并注册到当前上下文。
      * @param ctx Cordis 提供的插件上下文。
@@ -20,10 +20,12 @@ export default class SystemPromptServiceImpl extends Service implements SystemPr
         this.sections.push("你是cloude，帮助用户完成任务。")
     }
 
-    append(section: string): void {
+    append(section: PromptSection): void {
         this.sections.push(section)
     }
     assemble(): string {
-        return this.sections.join('\n')
+        return this.sections
+            .map(section => typeof section === 'function' ? section() : section)
+            .join('\n')
     }
 }

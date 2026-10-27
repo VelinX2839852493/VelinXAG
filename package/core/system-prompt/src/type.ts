@@ -1,4 +1,7 @@
+/** 静态提示词，或每次组装时生成最新内容的同步函数。 */
+export type PromptSection = string | (() => string)
+
 export interface SystemPromptService {
-  append(section: string): void
+  append(section: PromptSection): void
   assemble(): string
 }
