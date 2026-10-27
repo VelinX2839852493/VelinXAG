@@ -18,10 +18,11 @@ export default class CompactionServiceImpl extends Service implements Compaction
         super(context, "compaction");
     }
 
-    async compactIfNeeded(agent: Agent): Promise<boolean> {
+    async compactIfNeeded(agent: Agent): Promise<Message[]> {
         let characters = 0
 
-        const options = [agent.session.requestHeader(), ...agent.session.getHistory()]
+        const history = agent.session.getHistory()
+        const options = [agent.session.requestHeader(), ...history]
         
         for (const message of options) {
             if (typeof message.content === 'string') {
@@ -43,16 +44,22 @@ export default class CompactionServiceImpl extends Service implements Compaction
         const estimatedTokens =
             Math.ceil(characters / 4) + options.length * 4
 
-        if (estimatedTokens > 500000) {
-            console.log('消息条数：', options.length)
-            console.log('估算文本 token 数：', estimatedTokens)
-            return true
-        }
         console.log('消息条数：', options.length)
         console.log('估算文本 token 数：', estimatedTokens)
 
-        // 这里只统计，还没有执行压缩。
-        return false
+        // 未超过阈值，返回全部历史。
+        if (estimatedTokens <= 500000) {
+            return history.slice()
+        }
+
+        // 超过阈值，先定位最近 20 条消息的起点。
+        let start = Math.max(0, history.length - 20)
+        // 工具结果不能脱离前面的 assistant 工具调用。
+        while (start > 0 && history[start]?.role === 'tool') {
+            start--
+        }
+        
+        return history.slice(start)
     }
 
 }

@@ -48,19 +48,18 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
 
     while (true) {
 
-      //得到历史消息
-      const memory = agent.session.getHistory()
-
       //得到组装
       const system = this.ctx.systemPrompt.assemble()
       const tools = this.ctx.agentTools.assemble()
+
       // 组装提示词
       const systems: Message = { role: 'system', content: system }
-      const messages: Message[] = [systems, ...memory]
-      
-      agent.session.setRequestHeader(systems)
 
-      this.ctx.compaction.compactIfNeeded(agent)
+      agent.session.setRequestHeader(systems)
+      const memory = await this.ctx.compaction.compactIfNeeded(agent)
+
+      //组装回复
+      const messages: Message[] = [systems, ...memory]
 
       // 调用模型并处理响应
       const response = await this.ctx.llm.chat(messages, tools)
