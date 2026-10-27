@@ -10,5 +10,11 @@ declare module '@deepseek-ai/cordis' {
       agent: Agent
       memory: Message[]
     }): Promise<void>
+
+    'agent/turn-end'(payload: {
+      agent: Agent
+      prompt: Message['content']
+      assistant: Message
+    }): Promise<void>
   }
 }

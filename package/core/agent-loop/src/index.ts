@@ -69,6 +69,13 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
       // 不用工具则返回
       if (!assistant.tool_calls?.length) {
         agent.status = 'idle'
+        
+        await this.ctx.serial('agent/turn-end', {
+          agent,
+          prompt,
+          assistant,
+        })
+        
         return assistant.content
       }
 
