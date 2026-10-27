@@ -33,4 +33,7 @@
     - id: qq-conversation-service
       name: qq-tool/conversation
       required: true
+    - id: qq-personality-service
+      name: agent-personality
+      required: true
 

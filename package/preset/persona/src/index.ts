@@ -16,7 +16,7 @@ export default class SystemPromptServiceImpl extends Service {
         if (this.SystemPrompt === undefined) {
             throw new Error('缺少环境变量 SystemPrompt')
         }
-        ctx.systemPrompt.append(this.SystemPrompt)
+        ctx.systemPrompt.appendSections(this.SystemPrompt)
     }
 
 }

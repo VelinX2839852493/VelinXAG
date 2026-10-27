@@ -57,6 +57,10 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
           content: prepared.assembly.system,
         },
         ...prepared.memory,
+        {
+          role: 'system',
+          content: prepared.assembly.context,
+        }
       ]
 
       // 调用模型并处理响应
@@ -69,13 +73,13 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
       // 不用工具则返回
       if (!assistant.tool_calls?.length) {
         agent.status = 'idle'
-        
+
         await this.ctx.serial('agent/turn-end', {
           agent,
           prompt,
           assistant,
         })
-        
+
         return assistant.content
       }
 
@@ -100,9 +104,12 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
 
   private async preStep(agent: Agent): Promise<PreparedStep> {
 
+    const prompt = this.ctx.systemPrompt.assemble()
+
     // 调用两个插件服务，取得本步的数据。
     const assembly = {
-      system: this.ctx.systemPrompt.assemble(),
+      system: prompt.system,
+      context: prompt.context,
       tools: this.ctx.agentTools.assemble(),
     }
 
@@ -111,7 +118,7 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
       agent,
       memory: agent.session.getHistory().slice()
     }
-    const systems : Message = { role: 'system', content: assembly.system }
+    const systems: Message = { role: 'system', content: assembly.system }
     agent.session.setRequestHeader(systems)
     await this.ctx.serial('agent/pre-step', payload)
 

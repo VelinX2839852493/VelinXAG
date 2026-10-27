@@ -20,6 +20,7 @@
     "agent-tools": "workspace:*",
     "time": "workspace:*",
     "compaction": "workspace:*",
-    "qq-tool": "workspace:*"
+    "qq-tool": "workspace:*",
+    "agent-personality": "workspace:*"
   }
 }

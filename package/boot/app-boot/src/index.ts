@@ -43,7 +43,9 @@ export default async function boot(appName: string): Promise<Context> {
   const ctx = new Context()
 
   for (const plugin of desktopPlugins) {
-    if (appName === 'cli' && (plugin.name === 'qq-tool' || plugin.name === 'qq-tool/conversation')) continue
+    if (appName === 'cli' && ['qq-tool', 'qq-tool/conversation', 'agent-personality'].includes(plugin.name)) continue
+    // QQ 的身份卡由动态人格插件维护，避免旧 persona 重复注入同一份 SystemPrompt。
+    if (appName === 'qq' && plugin.name === 'persona') continue
 
 
     if (!plugin.required) {

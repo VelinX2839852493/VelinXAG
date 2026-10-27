@@ -240,6 +240,9 @@ importers:
       agent-loop:
         specifier: workspace:*
         version: link:../core/agent-loop
+      agent-personality:
+        specifier: workspace:*
+        version: link:../qq/agent-personality
       agent-tools:
         specifier: workspace:*
         version: link:../core/tools
@@ -334,6 +337,21 @@ importers:
         version: link:../../core/tools
 
   package/preset/persona: {}
+
+  package/qq/agent-personality:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      agent:
+        specifier: workspace:*
+        version: link:../../core/agent
+      llm:
+        specifier: workspace:*
+        version: link:../../llm/llm
+      system-prompt:
+        specifier: workspace:*
+        version: link:../../core/system-prompt
 
   package/qq/qq-tool:
     dependencies:

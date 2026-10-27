@@ -10,7 +10,8 @@ import type{Agent} from "agent"
 import type { ToolDefinition } from 'agent-tools'
 
 export interface PromptAssembly{
-  system:string
+  system: string
+  context: string
   tools:ToolDefinition[]
 }
 
