@@ -285,6 +285,9 @@ importers:
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5
+      llm:
+        specifier: workspace:*
+        version: link:../../llm/llm
       session:
         specifier: workspace:*
         version: link:../../session/session

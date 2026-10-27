@@ -56,7 +56,7 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
       const systems: Message = { role: 'system', content: system }
 
       agent.session.setRequestHeader(systems)
-      const memory = await this.ctx.compaction.compactIfNeeded(agent)
+      const memory = await this.preStep(agent)
 
       //组装回复
       const messages: Message[] = [systems, ...memory]
@@ -92,4 +92,16 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
 
     }
   }
+
+  private async preStep(agent: Agent):Promise<Message[]>{
+    const payload = {
+      agent,
+      memory : agent.session.getHistory().slice()
+    }
+
+    await this.ctx.serial('agent/pre-step', payload)
+
+    return payload.memory
+  }
+  
 }

@@ -14,8 +14,13 @@ declare module '@deepseek-ai/cordis' {
 export default class CompactionServiceImpl extends Service implements CompactionService {
 
     static inject = ['llm']
+    
     constructor(context: Context) {
         super(context, "compaction");
+
+        context.on('agent/pre-step', async (payload) => {
+            payload.memory = await this.compactIfNeeded(payload.agent)
+        })
     }
 
     async compactIfNeeded(agent: Agent): Promise<Message[]> {

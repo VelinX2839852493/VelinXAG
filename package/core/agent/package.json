@@ -12,6 +12,7 @@
   "type": "module",
   "dependencies": {
     "@deepseek-ai/cordis": "^4.0.5",
-    "session": "workspace:*"
+    "session": "workspace:*",
+    "llm": "workspace:*"
   }
 }
