@@ -55,18 +55,20 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
       throw new Error('OPENAI_API_URL is not configured')
     }
     const response = await fetch(this.apiUrl, json)
+    
+    const data = await response.clone().json()
+    const usage = data.usage
+    console.log('模型缓存统计：', {
+      输入token: usage?.prompt_tokens,
+      命中token: usage?.prompt_cache_hit_tokens,
+      未命中token: usage?.prompt_cache_miss_tokens,
+      命中率:
+        typeof usage?.prompt_cache_hit_tokens === 'number' &&
+          usage.prompt_tokens > 0
+          ? `${((usage.prompt_cache_hit_tokens / usage.prompt_tokens) * 100).toFixed(2)}%`
+          : '暂无数据',
+    })
 
-    // console.log(
-    //   '发送 JSON：\n',
-    //   JSON.stringify(JSON.parse(json.body), null, 2),
-    //   '\n',
-    // )
-    // const responseData = await response.clone().json()
-
-    // console.log(
-    //   '返回 JSON：\n',
-    //   JSON.stringify(responseData, null, 2),
-    //   '\n',)
 
     return response
   }

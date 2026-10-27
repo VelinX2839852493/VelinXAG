@@ -56,11 +56,7 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
           role: 'system',
           content: prepared.assembly.system,
         },
-        ...prepared.memory,
-        {
-          role: 'system',
-          content: prepared.assembly.context,
-        }
+        ...prepared.memory
       ]
 
       // 调用模型并处理响应
@@ -113,6 +109,10 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
       tools: this.ctx.agentTools.assemble(),
     }
 
+    agent.session.setContextSnapshot({
+      role: 'system',
+      content: assembly.context,
+    })
     //提示词修饰
     const payload = {
       agent,

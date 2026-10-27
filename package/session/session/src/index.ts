@@ -14,6 +14,7 @@ export default class SessionServiceImpl extends Service implements SessionServic
 
   private history: Message[] = []
   private header: Message = { role: 'system', content: '' }
+  private contextSnapshot: Message|undefined
 
   constructor(ctx: Context) {
     super(ctx, 'session')
@@ -32,6 +33,20 @@ export default class SessionServiceImpl extends Service implements SessionServic
   setRequestHeader(header: Message): void {
     this.header = header
   }
+  setContextSnapshot(context: Message): void {
+    const previous = this.contextSnapshot
 
+    if (
+      previous &&
+      this.history.includes(previous) &&
+      previous.role === context.role &&
+      previous.content === context.content
+    ) {
+      return
+    }
+
+    this.append(context)
+    this.contextSnapshot = context
+  }
 }
 

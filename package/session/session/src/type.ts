@@ -23,4 +23,6 @@ export interface SessionService{
     requestHeader(): Message
 
     setRequestHeader(header: Message): void
+    
+    setContextSnapshot(context: Message): void
 }
