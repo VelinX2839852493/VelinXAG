@@ -109,10 +109,7 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
       tools: this.ctx.agentTools.assemble(),
     }
 
-    agent.session.setContextSnapshot({
-      role: 'system',
-      content: assembly.context,
-    })
+    agent.session.setContextSnapshot(assembly.context)
     //提示词修饰
     const payload = {
       agent,

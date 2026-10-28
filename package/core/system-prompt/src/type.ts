@@ -4,5 +4,5 @@ export type PromptSection = string | (() => string)
 export interface SystemPromptService {
   appendSections(section: PromptSection): void
   appendContexts(section: PromptSection): void
-  assemble():  { system: string; context: string } 
+  assemble():  { system: string; context: string[] } 
 }

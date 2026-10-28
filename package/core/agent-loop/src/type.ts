@@ -11,7 +11,7 @@ import type { ToolDefinition } from 'agent-tools'
 
 export interface PromptAssembly{
   system: string
-  context: string
+  context: string[]
   tools:ToolDefinition[]
 }
 

@@ -30,15 +30,20 @@ export default class SystemPromptServiceImpl extends Service implements SystemPr
         this.contexts.push(section)
     }
 
-    assemble(): { system: string; context: string } {
+    assemble(): { system: string; context: string[] } {
         const render = (items: PromptSection[]) =>
             items.map(item =>
                 typeof item === 'function' ? item() : item
             ).join('\n')
+        const renderList = (items: PromptSection[]) =>
+            items.map(item =>
+                typeof item === 'function' ? item() : item
+            )
+        
 
         return {
             system: render(this.sections),
-            context: render(this.contexts),
+            context: renderList(this.contexts),
         }
     }
 }
