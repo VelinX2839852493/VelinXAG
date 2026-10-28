@@ -14,6 +14,7 @@ const ctx = await boot('cli')
 const agent: Agent = {
   session: ctx.session,
   status: 'idle',
+  think: 'low'
 }
 
 const terminal = createInterface({

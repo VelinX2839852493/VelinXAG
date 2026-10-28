@@ -12,6 +12,7 @@
   "type": "module",
   "dependencies": {
     "@deepseek-ai/cordis": "^4.0.5",
-    "agent-tools": "workspace:*"
+    "agent-tools": "workspace:*",
+    "agent": "workspace:*"
   }
 }

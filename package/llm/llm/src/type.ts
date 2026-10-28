@@ -6,6 +6,7 @@
  */
 
 import type { ToolDefinition } from "agent-tools/src/type.ts";
+import type { Agent } from "agent/src/type.ts";
 
 /** 一条对话消息，包含发送角色和文本内容。 */
 export interface Message {
@@ -44,5 +45,5 @@ export interface LlmService {
    * @param messages 按对话顺序排列的消息数组。
    * @returns 尚未读取正文的 HTTP 响应，调用方负责读取并处理状态码。
    */
-  chat(messages: Message[], tools: ToolDefinition[]): Promise<Response>
+  chat(agent: Agent, messages: Message[], tools: ToolDefinition[]): Promise<Response>
 }

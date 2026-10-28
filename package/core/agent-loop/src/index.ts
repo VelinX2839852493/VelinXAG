@@ -60,7 +60,7 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
       ]
 
       // 调用模型并处理响应
-      const response = await this.ctx.llm.chat(messages, prepared.assembly.tools)
+      const response = await this.ctx.llm.chat(agent, messages, prepared.assembly.tools)
       const data = await response.json()
       const assistant = data.choices[0].message
 

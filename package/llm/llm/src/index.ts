@@ -5,6 +5,7 @@
  * @date 2026-10-23
  */
 import type { ToolDefinition } from 'agent-tools/src/type.ts'
+import type { Agent } from 'agent/src/type.ts'
 import type { LlmService, Message } from './type.ts'
 import { Context, Service } from '@deepseek-ai/cordis'
 
@@ -37,7 +38,7 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
    * @returns 未读取正文的 HTTP 响应，HTTP 错误状态也通过该响应返回。
    * @throws 未配置 OPENAI_API_URL 或网络请求失败时抛出错误。
    */
-  async chat(messages: Message[], tools: ToolDefinition[]): Promise<Response> {
+  async chat(agent: Agent, messages: Message[], tools: ToolDefinition[]): Promise<Response> {
     const json = {
       method: 'POST',
       headers: {
@@ -48,7 +49,8 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
         model: this.model,
         messages: messages,
         tools,
-        stream: false
+        stream: false,
+        reasoning_effort: agent.think, 
       })
     }
     if (!this.apiUrl) {
