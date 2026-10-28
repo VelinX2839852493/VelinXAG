@@ -267,6 +267,9 @@ importers:
       session:
         specifier: workspace:*
         version: link:../session/session
+      session-persistence:
+        specifier: workspace:*
+        version: link:../session/session-persistence
       system-prompt:
         specifier: workspace:*
         version: link:../core/system-prompt
@@ -382,6 +385,15 @@ importers:
 
   package/session/session:
     dependencies:
+      llm:
+        specifier: workspace:*
+        version: link:../../llm/llm
+
+  package/session/session-persistence:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
       llm:
         specifier: workspace:*
         version: link:../../llm/llm

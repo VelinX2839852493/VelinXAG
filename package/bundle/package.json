@@ -14,6 +14,7 @@
     "log": "workspace:*",
     "plugin-manager": "workspace:*",
     "session": "workspace:*",
+    "session-persistence": "workspace:*",
     "llm": "workspace:*",
     "agent-loop": "workspace:*",
     "system-prompt": "workspace:*",

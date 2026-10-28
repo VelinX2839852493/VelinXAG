@@ -9,6 +9,9 @@
     - id: session-service
       name: session
       required: true
+    - id: session-persistence-service
+      name: session-persistence
+      required: true
     - id: chat-completions-llm
       name: llm
       required: true

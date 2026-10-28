@@ -7,20 +7,42 @@
 import boot from 'app-boot'
 import { createInterface } from 'node:readline/promises'
 import type { Agent } from 'agent'
+import { Logger } from '@deepseek-ai/cordis'
 
 const ctx = await boot('cli')
+
+
+ctx.logger.exporter({
+  levels: { default: Number(process.env.LOG_LEVEL ?? 3) },
+  export(message) {
+    const text = `[${message.name}] ${Logger.format(this, message)}`
+
+    if (message.type === 'error' || message.type === 'warn') {
+      console.error(text)
+    } else {
+      console.log(text)
+    }
+  },
+})
 
 // 同一次 CLI 会话持续使用这个对象。
 const agent: Agent = {
   session: ctx.session,
   status: 'idle',
-  think: 'low'
+  think: 'low',
+  sessionId:"1"
 }
 
 const terminal = createInterface({
   input: process.stdin,
   output: process.stdout
 })
+
+
+const history = await ctx.sessionPersistence.read(agent.sessionId)
+
+// restore 是需要你补充的方法：只恢复内存，不发保存事件。
+ctx.session.restore(history)
 
 while (true) {
   try {
