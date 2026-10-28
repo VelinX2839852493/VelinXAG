@@ -252,6 +252,9 @@ importers:
       llm:
         specifier: workspace:*
         version: link:../llm/llm
+      log:
+        specifier: workspace:*
+        version: link:../core/log
       persona:
         specifier: workspace:*
         version: link:../preset/persona
@@ -309,6 +312,12 @@ importers:
       llm:
         specifier: workspace:*
         version: link:../../llm/llm
+
+  package/core/log:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
 
   package/core/plugin-manager:
     dependencies:

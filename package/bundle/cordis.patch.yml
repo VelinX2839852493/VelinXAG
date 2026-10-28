@@ -1,5 +1,8 @@
 # 与 DSH 的 bundle 清单格式一致：insert 中列出应用提供的插件。
 - insert:
+    - id: log
+      name: log
+      required: true
     - id: plugin-manager
       name: plugin-manager
       required: true

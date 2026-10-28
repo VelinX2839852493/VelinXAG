@@ -1,0 +1,10 @@
+{
+  "name": "log",
+  "version": "1.0.0",
+  "description": "Cordis 文件日志插件",
+  "main": "./src/index.ts",
+  "type": "module",
+  "dependencies": {
+    "@deepseek-ai/cordis": "^4.0.5"
+  }
+}

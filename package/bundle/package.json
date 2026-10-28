@@ -11,6 +11,7 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "log": "workspace:*",
     "plugin-manager": "workspace:*",
     "session": "workspace:*",
     "llm": "workspace:*",

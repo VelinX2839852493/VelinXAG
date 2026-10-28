@@ -12,3 +12,4 @@ apps/qq
 package/qq
 .npm-cache
 tools/
+logs
