@@ -1,5 +1,6 @@
 node_modules/
 .pnpm-store/
+.npm-cache/
 .env
 apps/electron/.dev/
 apps/electron/.package/
@@ -9,3 +10,5 @@ data/
 .skills
 apps/qq
 package/qq
+.npm-cache
+tools/

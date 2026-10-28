@@ -24,6 +24,7 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
   private apiUrl = process.env.OPENAI_API_URL
   private model = process.env.OPENAI_MODEL
 
+  private logger = this.ctx.logger('llm')
   /**
    * 创建模型服务，并注册到当前插件上下文。
    * @param ctx Cordis 提供的插件上下文。
@@ -39,6 +40,7 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
    * @throws 未配置 OPENAI_API_URL 或网络请求失败时抛出错误。
    */
   async chat(agent: Agent, messages: Message[], tools: ToolDefinition[]): Promise<Response> {
+
     const json = {
       method: 'POST',
       headers: {
@@ -50,17 +52,30 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
         messages: messages,
         tools,
         stream: false,
-        reasoning_effort: agent.think, 
+        reasoning_effort: agent.think,
       })
     }
     if (!this.apiUrl) {
       throw new Error('OPENAI_API_URL is not configured')
     }
     const response = await fetch(this.apiUrl, json)
-    
+
     const data = await response.clone().json()
     const usage = data.usage
-    console.log('模型缓存统计：', {
+
+    this.logger.debug(
+      '发送 JSON：\n',
+      JSON.stringify(JSON.parse(json.body), null, 2),
+      '\n',
+    )
+    const responseData = await response.clone().json()
+
+    this.logger.debug(
+      '返回 JSON：\n',
+      JSON.stringify(responseData, null, 2),
+      '\n',)
+
+    this.logger.info('模型缓存统计：', {
       输入token: usage?.prompt_tokens,
       命中token: usage?.prompt_cache_hit_tokens,
       未命中token: usage?.prompt_cache_miss_tokens,
