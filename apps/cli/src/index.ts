@@ -25,12 +25,20 @@ ctx.logger.exporter({
   },
 })
 
+const sessionId = '1'
+const session = ctx.sessionStore.create(sessionId)
+
+// restore 是需要你补充的方法：只恢复内存，不发保存事件。
+session.restore(
+  await ctx.sessionPersistence.read(sessionId)
+)
+
 // 同一次 CLI 会话持续使用这个对象。
 const agent: Agent = {
-  session: ctx.session,
+  session: session,
   status: 'idle',
   think: 'low',
-  sessionId:"1"
+  sessionId:sessionId 
 }
 
 const terminal = createInterface({
@@ -39,10 +47,6 @@ const terminal = createInterface({
 })
 
 
-const history = await ctx.sessionPersistence.read(agent.sessionId)
-
-// restore 是需要你补充的方法：只恢复内存，不发保存事件。
-ctx.session.restore(history)
 
 while (true) {
   try {

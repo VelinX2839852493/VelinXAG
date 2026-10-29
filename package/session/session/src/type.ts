@@ -6,8 +6,19 @@
  */
 import type { Message } from 'llm'
 
+
+export interface SessionStoreService {
+
+    create(id: string): SessionService
+
+    get(id: string): SessionService | undefined
+
+    remove(id: string): boolean
+
+}
+
 /** 会话消息历史的读写接口。 */
-export interface SessionService{
+export interface SessionService {
     /**
      * 追加一条会话消息。
      * @param message 要加入历史的消息。
@@ -23,8 +34,9 @@ export interface SessionService{
     requestHeader(): Message
 
     setRequestHeader(header: Message): void
-    
+
     setContextSnapshot(context: string[]): void
 
     restore(messages: Message[]): void
 }
+

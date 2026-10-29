@@ -1,25 +1,56 @@
-import type { SessionService } from "./type.ts"
+import type { SessionService, SessionStoreService } from "./type.ts"
 import type { Message } from "llm"
 import { Context, Service } from '@deepseek-ai/cordis'
-export type { SessionService } from "./type.ts"
+export type { SessionService , SessionStoreService} from "./type.ts"
 
 declare module '@deepseek-ai/cordis' {
   /** 为 Cordis 上下文补充模型服务接口。 */
   interface Context {
-    session: SessionServiceImpl
+    sessionStore: SessionStoreServiceImpl
   }
 }
 
-export default class SessionServiceImpl extends Service implements SessionService {
+export default class SessionStoreServiceImpl extends Service implements SessionStoreService{
+
+  private sessions = new Map<string, SessionService>()
+
+  constructor(ctx: Context) {
+    super(ctx, 'sessionStore')
+  }
+
+  create(id: string): SessionService {
+    if (this.sessions.has(id)) {
+      throw new Error(`Session ${id} 已存在`)
+    }
+
+    const session = new SessionServiceImpl(id,this.ctx)
+    this.sessions.set(id, session)
+    return session
+  }
+
+  get(id: string): SessionService | undefined {
+    return this.sessions.get(id)
+  }
+
+  remove(id: string): boolean {
+    return this.sessions.delete(id)
+  }
+}
+
+
+
+class SessionServiceImpl implements SessionService {
 
   private history: Message[] = []
   private header: Message = { role: 'system', content: '' }
   private contextSnapshot: string[] =[]
 
-  private id = "1"
+  private id :string
+  private ctx :Context 
 
-  constructor(ctx: Context) {
-    super(ctx, 'session')
+  constructor(id: string,ctx:Context) {
+    this.id=id
+    this.ctx = ctx
   }
 
   append(message: Message): void {
