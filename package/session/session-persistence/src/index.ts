@@ -24,6 +24,8 @@ declare module '@deepseek-ai/cordis' {
 
 export default class SessionPersistenceServiceImpl extends Service implements SessionPersistenceService {
 
+    private writes = new Map<string, Promise<void>>()
+
     constructor(ctx: Context) {
         super(ctx, 'sessionPersistence')
 
@@ -48,8 +50,36 @@ export default class SessionPersistenceServiceImpl extends Service implements Se
         const filename = `${encodeURIComponent(sessionId)}.jsonl`
         const line = JSON.stringify(message) + '\n'
 
-        await mkdir(directory, { recursive: true })
-        await appendFile(join(directory, filename), line, 'utf8')
+        // 乱序
+        // await mkdir(directory, { recursive: true })
+        // await appendFile(join(directory, filename), line, 'utf8')
+
+        const previousWrite = this.writes.get(sessionId) ?? Promise.resolve()
+
+        async function writeInOrder(): Promise<void> {
+            try {
+                await previousWrite
+            } catch {
+                // 上一次写入失败，也继续执行本次写入
+            }
+
+            await mkdir(directory, { recursive: true })
+            await appendFile(join(directory, filename), line, 'utf8')
+        }
+
+        const currentWrite = writeInOrder()
+        this.writes.set(sessionId, currentWrite)
+
+        return currentWrite
+
+        // const previous = this.writes.get(sessionId) ?? Promise.resolve()
+        // const current = previous.catch(() => { }).then(async () => {
+        //     await mkdir(directory, { recursive: true })
+        //     await appendFile(join(directory, filename), line, 'utf8')
+        // })
+
+        // this.writes.set(sessionId, current)
+        // return current
     }
 
     async read(sessionId: string): Promise<Message[]> {

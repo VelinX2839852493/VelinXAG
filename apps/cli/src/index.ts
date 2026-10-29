@@ -25,7 +25,7 @@ ctx.logger.exporter({
   },
 })
 
-const sessionId = '1'
+const sessionId = '2'
 const session = ctx.sessionStore.create(sessionId)
 
 // restore 是需要你补充的方法：只恢复内存，不发保存事件。
