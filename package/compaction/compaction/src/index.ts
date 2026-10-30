@@ -5,16 +5,16 @@ import type { Agent } from "agent";
 import type { Message } from "llm";
 
 declare module '@deepseek-ai/cordis' {
-  /** 为 Cordis 上下文补充对话编排接口。 */
-  interface Context {
-    compaction: CompactionService
-  }
+    /** 为 Cordis 上下文补充对话编排接口。 */
+    interface Context {
+        compaction: CompactionService
+    }
 }
 
 export default class CompactionServiceImpl extends Service implements CompactionService {
 
-    static inject = ['llm']
-    
+    static inject = ['llm', 'sessionPersistence']
+
     constructor(context: Context) {
         super(context, "compaction");
 
@@ -28,7 +28,7 @@ export default class CompactionServiceImpl extends Service implements Compaction
 
         const history = agent.session.getHistory()
         const options = [agent.session.requestHeader(), ...history]
-        
+
         for (const message of options) {
             if (typeof message.content === 'string') {
                 characters += message.content.length
@@ -64,7 +64,39 @@ export default class CompactionServiceImpl extends Service implements Compaction
             start--
         }
         
-        return history.slice(start)
+        if (start === 0) return history.slice()
+        const summary = await this.summarize(agent, history.slice(0, start))
+
+        const memory: Message[] = [
+            {
+                role: 'system',
+                content: `历史摘要：\n${summary}`,
+            },
+            ...history.slice(start),
+        ]
+
+        await this.ctx.sessionPersistence.overwrite(agent.sessionId, memory)
+        agent.session.restore(memory)
+
+        return memory
+    }
+
+    /** 调用模型，将旧消息总结为摘要字符串。 */
+    private async summarize(agent: Agent, messages: Message[]): Promise<string> {
+        const response = await this.ctx.llm.chat(agent, [
+            {
+                role: 'system',
+                content: '总结以下对话，保留关键事实、用户要求、已完成事项和待办任务，只输出摘要。',
+            },
+            {
+                role: 'user',
+                content: JSON.stringify(messages),
+            },
+        ], [])
+
+        const data = await response.json()
+
+        return data.choices[0].message.content
     }
 
 }

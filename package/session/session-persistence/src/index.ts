@@ -2,7 +2,7 @@
 import { Context, Service } from '@deepseek-ai/cordis'
 import type { SessionPersistenceService } from './type.ts'
 import type { Message } from 'llm'
-import { mkdir, appendFile, readFile } from 'node:fs/promises'
+import { mkdir, appendFile, readFile, writeFile } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 
 
@@ -80,6 +80,21 @@ export default class SessionPersistenceServiceImpl extends Service implements Se
 
         // this.writes.set(sessionId, current)
         // return current
+    }
+
+    async overwrite(sessionId: string, messages: Message[]): Promise<void> {
+        const directory = resolve('data/sessions')
+        const filename = `${encodeURIComponent(sessionId)}.jsonl`
+        const content = messages.map(message => JSON.stringify(message) + '\n').join('')
+
+        const previousWrite = this.writes.get(sessionId) ?? Promise.resolve()
+        const currentWrite = previousWrite.catch(() => {}).then(async () => {
+            await mkdir(directory, { recursive: true })
+            await writeFile(join(directory, filename), content, 'utf8')
+        })
+
+        this.writes.set(sessionId, currentWrite)
+        return currentWrite
     }
 
     async read(sessionId: string): Promise<Message[]> {

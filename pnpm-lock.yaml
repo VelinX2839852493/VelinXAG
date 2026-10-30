@@ -288,6 +288,9 @@ importers:
       llm:
         specifier: workspace:*
         version: link:../../llm/llm
+      session-persistence:
+        specifier: workspace:*
+        version: link:../../session/session-persistence
 
   package/core/agent:
     dependencies:
