@@ -98,6 +98,15 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
     }
   }
 
+  /**
+  * 组装本步请求数据，并触发预处理事件。
+  * @param agent 当前参与对话的 Agent。
+  * @returns 本步请求数据：
+  * - assembly.system：系统提示词字符串。
+  * - assembly.context：动态上下文字符串数组。
+  * - assembly.tools：工具定义数组。
+  * - memory：经过 agent/pre-step 事件处理后的消息数组。
+  **/
   private async preStep(agent: Agent): Promise<PreparedStep> {
 
     const prompt = this.ctx.systemPrompt.assemble()

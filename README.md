@@ -3,8 +3,8 @@
 基于 DSH 使用的 `@deepseek-ai/cordis` 插件框架，演示服务注册、生命周期管理和模型对话。
 
 
-# v0.0.1
-主攻提示词缓存命中，优化，在deepseek情况下，命中率从原版本的平均40%提升到95%+
+# v0.0.3
+实现session落盘
 
 ## 启动
 
@@ -20,11 +20,23 @@ pnpm startTest
 ### 核心搭建
 agent-loop是核心循环
 
-- perstep注册监听
-    - 历史(session)组装器
-    - 提示词组装器
-    - 压缩（剪枝）
-- 工具组装器及调用
+```ts
+const agent: Agent = {
+  session: session,
+  status: 'idle',
+  think: 'low',
+  sessionId:sessionId 
+}
+```
+- true
+    - (session)落盘
+    - perstep注册监听
+        - 历史(session)组装器
+        - 提示词组装器
+        - 'agent/pre-step'
+        - 压缩（剪枝）
+    - 工具组装器及调用
+    - (session)落盘
 - turnend注册监听
 
 
