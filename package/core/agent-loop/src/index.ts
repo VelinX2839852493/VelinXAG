@@ -8,6 +8,7 @@
 import { Context, Service } from '@deepseek-ai/cordis'
 import type { AgentLoopService, PreparedStep } from './type.ts'
 import type { Message } from 'llm'
+import  { HarnessError } from 'llm'
 import type { Agent } from "agent"
 
 
@@ -61,8 +62,23 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
 
       // 调用模型并处理响应
       const response = await this.ctx.llm.chat(agent, messages, prepared.assembly.tools)
-      const data = await response.json()
+      // 正文读取失败，或者不是合法 JSON
+      const data = await response.clone().json().catch(cause => {
+        throw new HarnessError(
+          '模型响应读取或 JSON 解析失败',
+          'LLM_RESPONSE_ERROR',
+          { cause },
+        )
+      })
+      
+      // JSON 合法，但没有预期的助手消息
       const assistant = data.choices[0].message
+      if (!assistant || assistant.role !== 'assistant') {
+        throw new HarnessError(
+          '模型响应缺少 assistant 消息',
+          'LLM_RESPONSE_ERROR',
+        )
+      }
 
       agent.session.append(assistant)
 

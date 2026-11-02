@@ -47,3 +47,5 @@ export interface LlmService {
    */
   chat(agent: Agent, messages: Message[], tools: ToolDefinition[]): Promise<Response>
 }
+
+

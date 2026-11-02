@@ -23,6 +23,7 @@
     "tool-fs": "workspace:*",
     "sandbox": "workspace:*",
     "tool-pwsh": "workspace:*",
+    "tool-bilibili": "workspace:*",
     "time": "workspace:*",
     "compaction": "workspace:*",
     "qq-tool": "workspace:*",
