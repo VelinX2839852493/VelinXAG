@@ -348,7 +348,17 @@ importers:
         specifier: workspace:*
         version: link:../../llm/llm
 
-  package/fs/tool-fs: {}
+  package/fs/tool-fs:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      agent-tools:
+        specifier: workspace:*
+        version: link:../../core/tools
+      sandbox:
+        specifier: workspace:*
+        version: link:../../sandbox/sandbox
 
   package/llm/llm:
     dependencies:

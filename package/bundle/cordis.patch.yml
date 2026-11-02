@@ -3,6 +3,12 @@
     - id: log
       name: log
       required: true
+    - id: sandbox
+      name: sandbox
+      required: true
+    - id: filesystem-tools
+      name: tool-fs
+      required: true
     - id: plugin-manager
       name: plugin-manager
       required: true
