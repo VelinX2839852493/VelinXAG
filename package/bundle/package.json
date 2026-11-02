@@ -20,6 +20,8 @@
     "system-prompt": "workspace:*",
     "persona": "workspace:*",
     "agent-tools": "workspace:*",
+    "tool-fs": "workspace:*",
+    "sandbox": "workspace:*",
     "time": "workspace:*",
     "compaction": "workspace:*",
     "qq-tool": "workspace:*",
