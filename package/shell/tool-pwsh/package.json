@@ -1,0 +1,11 @@
+{
+  "name": "tool-pwsh",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "dependencies": {
+    "@deepseek-ai/cordis": "^4.0.5",
+    "agent-tools": "workspace:*",
+    "sandbox": "workspace:*"
+  }
+}

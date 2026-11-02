@@ -282,6 +282,9 @@ importers:
       tool-fs:
         specifier: workspace:*
         version: link:../fs/tool-fs
+      tool-pwsh:
+        specifier: workspace:*
+        version: link:../shell/tool-pwsh
 
   package/compaction/compaction:
     dependencies:
@@ -430,6 +433,18 @@ importers:
       llm:
         specifier: workspace:*
         version: link:../../llm/llm
+
+  package/shell/tool-pwsh:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      agent-tools:
+        specifier: workspace:*
+        version: link:../../core/tools
+      sandbox:
+        specifier: workspace:*
+        version: link:../../sandbox/sandbox
 
   package/tools/time:
     dependencies:

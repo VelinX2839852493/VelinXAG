@@ -33,6 +33,9 @@
     - id: agent-tools-service
       name: agent-tools
       required: true
+    - id: powershell-tool
+      name: tool-pwsh
+      required: true
     - id: time-tool
       name: time
       required: true

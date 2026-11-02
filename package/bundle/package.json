@@ -22,6 +22,7 @@
     "agent-tools": "workspace:*",
     "tool-fs": "workspace:*",
     "sandbox": "workspace:*",
+    "tool-pwsh": "workspace:*",
     "time": "workspace:*",
     "compaction": "workspace:*",
     "qq-tool": "workspace:*",
