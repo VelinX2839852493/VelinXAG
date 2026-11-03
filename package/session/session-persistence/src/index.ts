@@ -46,8 +46,8 @@ export default class SessionPersistenceServiceImpl extends Service implements Se
     }
 
     async save(sessionId: string, message: Message): Promise<void> {
-        const directory = resolve('data/sessions')
-        const filename = `${encodeURIComponent(sessionId)}.jsonl`
+        const directory = resolve('data/sessions', encodeURIComponent(sessionId))
+        const filename = 'session.jsonl'
         const line = JSON.stringify(message) + '\n'
 
         // 乱序
@@ -64,6 +64,7 @@ export default class SessionPersistenceServiceImpl extends Service implements Se
             }
 
             await mkdir(directory, { recursive: true })
+            await appendFile(join(directory, 'history.jsonl'), line, 'utf8')
             await appendFile(join(directory, filename), line, 'utf8')
         }
 
@@ -83,8 +84,8 @@ export default class SessionPersistenceServiceImpl extends Service implements Se
     }
 
     async overwrite(sessionId: string, messages: Message[]): Promise<void> {
-        const directory = resolve('data/sessions')
-        const filename = `${encodeURIComponent(sessionId)}.jsonl`
+        const directory = resolve('data/sessions', encodeURIComponent(sessionId))
+        const filename = 'session.jsonl'
         const content = messages.map(message => JSON.stringify(message) + '\n').join('')
 
         const previousWrite = this.writes.get(sessionId) ?? Promise.resolve()
@@ -98,8 +99,8 @@ export default class SessionPersistenceServiceImpl extends Service implements Se
     }
 
     async read(sessionId: string): Promise<Message[]> {
-        const directory = resolve('data/sessions')
-        const filename = `${encodeURIComponent(sessionId)}.jsonl`
+        const directory = resolve('data/sessions', encodeURIComponent(sessionId))
+        const filename = 'session.jsonl'
 
         const filepath = join(directory, filename)
 

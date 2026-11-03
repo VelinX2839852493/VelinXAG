@@ -11,5 +11,5 @@ data/
 apps/qq
 package/qq
 .npm-cache
-tools/
+tools/*
 logs

@@ -3,6 +3,7 @@ allowBuilds:
   koffi: true
 packages:
   - 'package/*/*'
+  - 'tools/bilibili'
   # - 'examples/*/*'
   - 'apps/*'
   - 'package/bundle'
