@@ -288,6 +288,9 @@ importers:
       tool-pwsh:
         specifier: workspace:*
         version: link:../shell/tool-pwsh
+      tool-session:
+        specifier: workspace:*
+        version: link:../session/tool-session
 
   package/compaction/compaction:
     dependencies:
@@ -433,6 +436,18 @@ importers:
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5
+      llm:
+        specifier: workspace:*
+        version: link:../../llm/llm
+
+  package/session/tool-session:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      agent-tools:
+        specifier: workspace:*
+        version: link:../../core/tools
       llm:
         specifier: workspace:*
         version: link:../../llm/llm

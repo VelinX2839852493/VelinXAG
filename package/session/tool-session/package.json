@@ -1,0 +1,13 @@
+{
+  "name": "tool-session",
+  "version": "1.0.0",
+  "description": "当前会话历史检索工具",
+  "main": "./src/index.ts",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@deepseek-ai/cordis": "^4.0.5",
+    "agent-tools": "workspace:*",
+    "llm": "workspace:*"
+  }
+}

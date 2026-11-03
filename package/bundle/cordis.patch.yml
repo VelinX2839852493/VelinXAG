@@ -33,6 +33,9 @@
     - id: agent-tools-service
       name: agent-tools
       required: true
+    - id: session-tool
+      name: tool-session
+      required: true
     - id: bilibili-tools
       name: tool-bilibili
       required: true
