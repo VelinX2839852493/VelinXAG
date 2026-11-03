@@ -100,7 +100,8 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
         // 执行工具
         const resule = await this.ctx.agentTools.execute(
           tool_call.function.name,
-          JSON.parse(tool_call.function.arguments)
+          JSON.parse(tool_call.function.arguments),
+          { id: agent.sessionId }
         )
 
         // 记录工具
