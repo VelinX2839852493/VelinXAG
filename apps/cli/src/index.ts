@@ -41,6 +41,22 @@ const agent: Agent = {
   sessionId:sessionId 
 }
 
+let lastType: 'reasoning_content' | 'content' | undefined
+
+// 启动时注册一次；收到当前会话的流式事件就输出。
+ctx.on('agent/stream', ({ sessionId, delta }) => {
+  if (sessionId !== agent.sessionId) return
+  for (const type of ['reasoning_content', 'content'] as const) {
+    const text = delta[type]
+    if (!text) continue
+    if (lastType !== type) {
+      process.stdout.write(type === 'reasoning_content' ? '\n思考：\n' : '\n助手：\n')
+      lastType = type
+    }
+    process.stdout.write(text)
+  }
+})
+
 const terminal = createInterface({
   input: process.stdin,
   output: process.stdout
@@ -51,9 +67,9 @@ const terminal = createInterface({
 while (true) {
   try {
     const input = await terminal.question('请输入问题：')
-    const reply = await ctx.agentLoop.chat(agent,input)
-
-    console.log(`\n助手：${reply}\n`)
+    lastType = undefined
+    await ctx.agentLoop.chat(agent, input)
+    process.stdout.write('\n\n')
   } catch (error) {
     console.error('发生错误：', error)
     terminal.close()

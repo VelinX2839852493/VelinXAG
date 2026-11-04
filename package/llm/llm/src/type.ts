@@ -46,6 +46,12 @@ export interface LlmService {
    * @returns 尚未读取正文的 HTTP 响应，调用方负责读取并处理状态码。
    */
   chat(agent: Agent, messages: Message[], tools: ToolDefinition[]): Promise<Response>
+
+  /**
+   * 发送流式对话请求，通过 agent/stream 事件推送增量。
+   * @returns 流接收结束后组装完成的助手消息，正文为字符串。
+   */
+  chatStream(agent: Agent, messages: Message[], tools: ToolDefinition[]): Promise<Message & { content: string }>
 }
 
 

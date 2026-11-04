@@ -1,6 +1,6 @@
 /**
  * 实现单次对话编排：组合系统消息和用户输入，通过 LlmService 请求模型。
- * 从 JSON 响应中提取助手文字，并将实现注册为 ctx.agentLoop。
+ * 调用模型服务，保存完整助手消息，并执行工具调用循环。
  * @author VelinX
  * @date 2026-10-23
  */
@@ -8,7 +8,6 @@
 import { Context, Service } from '@deepseek-ai/cordis'
 import type { AgentLoopService, PreparedStep } from './type.ts'
 import type { Message } from 'llm'
-import  { HarnessError } from 'llm'
 import type { Agent } from "agent"
 
 
@@ -60,25 +59,7 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
         ...prepared.memory
       ]
 
-      // 调用模型并处理响应
-      const response = await this.ctx.llm.chat(agent, messages, prepared.assembly.tools)
-      // 正文读取失败，或者不是合法 JSON
-      const data = await response.clone().json().catch(cause => {
-        throw new HarnessError(
-          '模型响应读取或 JSON 解析失败',
-          'LLM_RESPONSE_ERROR',
-          { cause },
-        )
-      })
-      
-      // JSON 合法，但没有预期的助手消息
-      const assistant = data.choices[0].message
-      if (!assistant || assistant.role !== 'assistant') {
-        throw new HarnessError(
-          '模型响应缺少 assistant 消息',
-          'LLM_RESPONSE_ERROR',
-        )
-      }
+      const assistant = await this.ctx.llm.chatStream(agent, messages, prepared.assembly.tools)
 
       agent.session.append(assistant)
 

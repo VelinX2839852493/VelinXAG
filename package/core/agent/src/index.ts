@@ -1,11 +1,17 @@
 import type { Message } from 'llm'
-import type { Agent } from "./type.ts"
+import type { Agent, StreamDelta } from "./type.ts"
 
-export type{Agent} from "./type.ts"
+export type { Agent, StreamDelta } from "./type.ts"
 
 
 declare module '@deepseek-ai/cordis' {
   interface Events {
+    /** 收到模型增量时，推送给已注册的监听器。 */
+    'agent/stream'(payload: {
+      sessionId: string;
+      delta: StreamDelta
+    }): void
+
     'agent/pre-step'(payload: {
       agent: Agent
       memory: Message[]
