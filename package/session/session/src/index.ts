@@ -1,3 +1,8 @@
+/**
+ * 管理公共会话与消息快照，恢复历史时重置动态上下文缓存。
+ * @author VelinX
+ * @date 2026-11-04
+ */
 import type { SessionService, SessionStoreService } from "./type.ts"
 import type { Message } from "llm"
 import { Context, Service } from '@deepseek-ai/cordis'
@@ -103,8 +108,13 @@ class SessionServiceImpl implements SessionService {
     })
   }
 
+  /**
+   * @param messages 待恢复的历史消息，复制后作为当前历史。
+   * @returns 无；下次请求重新追加当前动态上下文。
+   */
   restore(messages: Message[]): void {
     this.history = structuredClone(messages)
+    this.contextSnapshot = []
   }
 }
 
