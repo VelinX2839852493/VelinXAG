@@ -5,6 +5,7 @@
   "main": "index.ts",
   "scripts": {
     "start": "tsx apps/cli/src/index.ts",
+    "start:qq": "node --env-file=.env --import=tsx apps/qq/src/index.ts",
     "startTest": "node --env-file=.env --import=tsx apps/cli/src/index.ts",
     "examples": "tsx examples/boot/app-boot/src/index.ts",
     "test": "echo \"Error: no test specified\" && exit 1"

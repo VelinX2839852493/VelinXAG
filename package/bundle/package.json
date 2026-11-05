@@ -26,8 +26,6 @@
     "tool-pwsh": "workspace:*",
     "tool-bilibili": "workspace:*",
     "time": "workspace:*",
-    "compaction": "workspace:*",
-    "qq-tool": "workspace:*",
-    "agent-personality": "workspace:*"
+    "compaction": "workspace:*"
   }
 }

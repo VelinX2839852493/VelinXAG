@@ -226,6 +226,24 @@ importers:
         specifier: workspace:*
         version: link:../../package/boot/app-boot
 
+  apps/qq:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      '@snowluma/sdk':
+        specifier: ^2.1.1
+        version: 2.1.1
+      agent:
+        specifier: workspace:*
+        version: link:../../package/core/agent
+      app-boot:
+        specifier: workspace:*
+        version: link:../../package/boot/app-boot
+      llm:
+        specifier: workspace:*
+        version: link:../../package/llm/llm
+
   package/boot/app-boot:
     dependencies:
       '@deepseek-ai/cordis':
@@ -240,9 +258,6 @@ importers:
       agent-loop:
         specifier: workspace:*
         version: link:../core/agent-loop
-      agent-personality:
-        specifier: workspace:*
-        version: link:../qq/agent-personality
       agent-tools:
         specifier: workspace:*
         version: link:../core/tools
@@ -261,9 +276,6 @@ importers:
       plugin-manager:
         specifier: workspace:*
         version: link:../core/plugin-manager
-      qq-tool:
-        specifier: workspace:*
-        version: link:../qq/qq-tool
       sandbox:
         specifier: workspace:*
         version: link:../sandbox/sandbox
@@ -382,36 +394,6 @@ importers:
         version: link:../../core/tools
 
   package/preset/persona: {}
-
-  package/qq/agent-personality:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.5
-        version: 4.0.5
-      agent:
-        specifier: workspace:*
-        version: link:../../core/agent
-      llm:
-        specifier: workspace:*
-        version: link:../../llm/llm
-      system-prompt:
-        specifier: workspace:*
-        version: link:../../core/system-prompt
-
-  package/qq/qq-tool:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.5
-        version: 4.0.5
-      '@snowluma/sdk':
-        specifier: ^2.1.1
-        version: 2.1.1
-      agent-tools:
-        specifier: workspace:*
-        version: link:../../core/tools
-      jsonrepair:
-        specifier: ^3.15.0
-        version: 3.15.0
 
   package/sandbox/sandbox:
     dependencies:
@@ -1161,10 +1143,6 @@ packages:
   json-schema-typed@8.0.2:
     resolution: {integrity: sha512-fQhoXdcvc3V28x7C7BMs4P5+kNlgUURe2jmUT1T//oBRMDrqy1QPelJimwZGo7Hg9VPV3EQV5Bnq4hbFy2vetA==}
 
-  jsonrepair@3.15.0:
-    resolution: {integrity: sha512-wy8OTjwsJwQRnQJkKnMJJ9vcytRdBPAgIF/Hy6+s1dAj42BHMKiyL8JzEieIl3JY7idt8eyHwBWTO8mh/+mtwA==}
-    hasBin: true
-
   koffi@3.1.1:
     resolution: {integrity: sha512-mRX6AMeeKCxSOeOopqAcLAl5jcNvge7NAG8l7rF/8gGJATI0tdHFYjteIdE0mGOtWdsrJOij+PjnP8Q9c1gwgA==}
 
@@ -1899,8 +1877,6 @@ snapshots:
   json-schema-traverse@1.0.0: {}
 
   json-schema-typed@8.0.2: {}
-
-  jsonrepair@3.15.0: {}
 
   koffi@3.1.1:
     optionalDependencies:

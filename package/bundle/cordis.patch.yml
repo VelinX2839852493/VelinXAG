@@ -48,13 +48,4 @@
     - id: compaction-service
       name: compaction
       required: true
-    - id: qq-tool
-      name: qq-tool
-      required: true
-    - id: qq-conversation-service
-      name: qq-tool/conversation
-      required: true
-    - id: qq-personality-service
-      name: agent-personality
-      required: true
 

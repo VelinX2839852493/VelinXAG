@@ -1,0 +1,16 @@
+{
+  "name": "qq",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --import=tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "^4.0.5",
+    "@snowluma/sdk": "^2.1.1",
+    "agent": "workspace:*",
+    "app-boot": "workspace:*",
+    "llm": "workspace:*"
+  }
+}
