@@ -91,22 +91,31 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
         )
       }
 
+      this.logger.debug(
+        '发送 JSON：\n',
+        JSON.stringify(JSON.parse(json.body), null, 2),
+        '\n',)
+
       // 原始返回报文
       const response = await fetch(this.apiUrl, json).catch(cause => {
         throw new HarnessError('模型请求失败', 'LLM_REQUEST_ERROR', { cause })
       })
 
       if (!response.ok) {
+        // 错误正文可能是 JSON 或普通文本，保留下来才能定位被拒绝的原因。
+        const detail = await response.text().catch(() => '无法读取错误响应正文')
+        const message = `模型请求失败：HTTP ${response.status}${detail ? `\n${detail}` : ''}`
+        this.logger.error(message)
         throw new HarnessError(
-          `模型请求失败：HTTP ${response.status}`,
+          message,
           'LLM_HTTP_ERROR',
         )
       }
 
-      if (stream) {
-        this.logger.debug('发送 JSON：\n', JSON.stringify(JSON.parse(json.body), null, 2), '\n')
-      } else {
-        await this.getLog(response, json)
+      // 非流式：先解析响应，再交给 getLog。
+      if (!stream) {
+        const data = await response.clone().json()
+        await this.getLog(data)
       }
 
       return response
@@ -126,6 +135,7 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
   /** 读取 SSE，推送增量，并拼接成完整助手消息。 */
   private async readStream(agent: Agent, response: Response): Promise<Message & { content: string }> {
     let content = ''
+    let usage: unknown
     let reasoningContent = ''
     const toolCalls: Message['tool_calls'] = []
     let pendingText = ''
@@ -144,7 +154,16 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
         const data = line.slice(5).trim() // 去掉开头的 data:
         if (data === '[DONE]') continue
 
-        const result: { choices: { delta: StreamDelta }[] } = JSON.parse(data)
+        const result: {
+          choices: { delta: StreamDelta }[]
+          usage?: unknown
+        } = JSON.parse(data)
+
+        // 放在判断 delta 之前，用量事件可能没有正文。
+        if (result.usage) {
+          usage = result.usage
+        }
+
         const delta = result.choices[0]?.delta
         if (!delta) continue
 
@@ -175,6 +194,14 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
     const assistant: Message & { content: string } = { role: 'assistant', content }
     if (reasoningContent) assistant.reasoning_content = reasoningContent
     if (toolCalls.length > 0) assistant.tool_calls = toolCalls
+
+
+    // 流式：readStream 已经解析、组装好了，直接交给 getLog。
+    await this.getLog({
+      choices: [{ message: assistant }],
+      usage, // 从流事件中收集的用量。
+    })
+
     return assistant
   }
 
@@ -182,39 +209,35 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
   /**
    * 日志
    */
-  protected async getLog(response: Response, json: any): Promise<void> {
-    const data = await response.clone().json().catch(cause => {
-      throw new HarnessError(
-        '模型响应不是合法 JSON',
-        'LLM_RESPONSE_ERROR',
-        { cause },
+  protected async getLog(data: any): Promise<void> {
+    {
+      // const data = await response.clone().json().catch(cause => {
+      //   throw new HarnessError(
+      //     '模型响应不是合法 JSON',
+      //     'LLM_RESPONSE_ERROR',
+      //     { cause },
+      //   )
+      // })
+
+
+      this.logger.debug(
+        '返回 JSON：\n',
+        JSON.stringify(data, null, 2),
+        '\n',
       )
-    })
 
 
-    this.logger.debug(
-      '发送 JSON：\n',
-      JSON.stringify(JSON.parse(json.body), null, 2),
-      '\n',
-    )
-    this.logger.debug(
-      '返回 JSON：\n',
-      JSON.stringify(data, null, 2),
-      '\n',
-    )
-
-
-    const usage = data?.usage
-    this.logger.info('模型缓存统计：', {
-      输入token: usage?.prompt_tokens,
-      命中token: usage?.prompt_cache_hit_tokens,
-      未命中token: usage?.prompt_cache_miss_tokens,
-      命中率:
-        typeof usage?.prompt_cache_hit_tokens === 'number' &&
-          usage.prompt_tokens > 0
-          ? `${((usage.prompt_cache_hit_tokens / usage.prompt_tokens) * 100).toFixed(2)}%`
-          : '暂无数据',
-    })
+      const usage = data?.usage
+      this.logger.info('模型缓存统计：', {
+        输入token: usage?.prompt_tokens,
+        命中token: usage?.prompt_cache_hit_tokens,
+        未命中token: usage?.prompt_cache_miss_tokens,
+        命中率:
+          typeof usage?.prompt_cache_hit_tokens === 'number' &&
+            usage.prompt_tokens > 0
+            ? `${((usage.prompt_cache_hit_tokens / usage.prompt_tokens) * 100).toFixed(2)}%`
+            : '暂无数据',
+      })
+    }
   }
-
 }
