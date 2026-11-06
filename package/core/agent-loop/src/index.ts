@@ -42,8 +42,17 @@ export default class AgentLoopServiceImpl extends Service implements AgentLoopSe
       throw new Error('当前 Agent 正在处理消息')
     }
     agent.status = 'running'
+    
+    const payload = { agent, content: prompt }
 
-    const user: Message = { role: 'user', content: prompt }
+    // 插件处理用户输入：保存附件，将图片数据替换为引用。
+    await this.ctx.serial('agent/pre-message', payload)
+
+    // 使用处理后的内容，只落盘一次。
+    const user: Message = {
+        role: 'user',
+        content: payload.content,
+    }
     agent.session.append(user)
 
     while (true) {

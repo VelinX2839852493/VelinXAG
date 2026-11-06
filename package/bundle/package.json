@@ -26,6 +26,7 @@
     "tool-pwsh": "workspace:*",
     "tool-bilibili": "workspace:*",
     "time": "workspace:*",
-    "compaction": "workspace:*"
+    "compaction": "workspace:*",
+    "attachment": "workspace:*"
   }
 }
