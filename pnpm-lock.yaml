@@ -244,6 +244,18 @@ importers:
         specifier: workspace:*
         version: link:../../package/llm/llm
 
+  package/approval/approval:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      agent:
+        specifier: workspace:*
+        version: link:../../core/agent
+      llm:
+        specifier: workspace:*
+        version: link:../../llm/llm
+
   package/attachment/attachment:
     dependencies:
       '@deepseek-ai/cordis':
@@ -282,6 +294,9 @@ importers:
       agent-tools:
         specifier: workspace:*
         version: link:../core/tools
+      approval:
+        specifier: workspace:*
+        version: link:../approval/approval
       attachment:
         specifier: workspace:*
         version: link:../attachment/attachment
@@ -389,6 +404,9 @@ importers:
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5
+      agent:
+        specifier: workspace:*
+        version: link:../agent
       llm:
         specifier: workspace:*
         version: link:../../llm/llm
@@ -463,6 +481,9 @@ importers:
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5
+      agent:
+        specifier: workspace:*
+        version: link:../../core/agent
       agent-tools:
         specifier: workspace:*
         version: link:../../core/tools

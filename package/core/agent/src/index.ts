@@ -1,7 +1,13 @@
+/**
+ * 导出 Agent 与沙箱升级审批参数，并声明 Agent 生命周期事件。
+ * @author VelinX
+ * @date 2026-11-06
+ */
 import type { Message } from 'llm'
 import type { Agent, StreamDelta } from "./type.ts"
 
 export type { Agent, StreamDelta } from "./type.ts"
+export type { SandboxApprovalRequest } from './approval.ts'
 
 
 declare module '@deepseek-ai/cordis' {

@@ -21,6 +21,9 @@
     - id: chat-completions-llm
       name: llm
       required: true
+    - id: sandbox-approval
+      name: approval
+      required: true
     - id: agent-loop-service
       name: agent-loop
       required: true

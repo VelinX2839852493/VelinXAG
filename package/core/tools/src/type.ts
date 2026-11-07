@@ -1,4 +1,10 @@
+/**
+ * 定义工具接口与宿主执行上下文，传递当前 Agent 和调用 ID 供升级审批使用。
+ * @author VelinX
+ * @date 2026-11-06
+ */
 import type { Message } from "llm"
+import type { Agent } from 'agent'
 
 //单个工具定义
 export interface ToolDefinition {
@@ -15,6 +21,10 @@ export interface ToolDefinition {
 export interface ToolRunContext {
     /** 当前会话 ID；脱离会话直接调用工具时可不提供。 */
     id?: string
+    /** 宿主传入的当前 Agent，用于读取用户任务与授权。 */
+    agent?: Agent
+    /** 本次模型工具调用的 ID，审批不跨调用保存。 */
+    callId?: string
 }
 
 /** 一个完整工具：模型说明和本地执行函数。 */

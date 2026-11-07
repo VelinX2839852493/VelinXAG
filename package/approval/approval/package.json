@@ -1,0 +1,12 @@
+{
+  "name": "approval",
+  "version": "1.0.0",
+  "description": "仅审批沙箱权限升级请求的监听器",
+  "main": "./src/index.ts",
+  "type": "module",
+  "dependencies": {
+    "@deepseek-ai/cordis": "^4.0.5",
+    "agent": "workspace:*",
+    "llm": "workspace:*"
+  }
+}

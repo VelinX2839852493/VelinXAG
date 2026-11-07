@@ -1,55 +1,128 @@
+/**
+ * 注册 PowerShell 工具：普通命令使用工作区沙箱，明确申请更宽权限时才触发审批。
+ * 批准只影响当前进程；没有审批器、拒绝或异常时不执行越界命令。
+ * @author VelinX
+ * @date 2026-11-06
+ */
 import type { Context } from '@deepseek-ai/cordis'
+import type { SandboxApprovalRequest } from 'agent'
 import type {} from 'agent-tools'
 import type {} from 'sandbox'
-import { spawnSync } from 'node:child_process'
+import childProcess from 'node:child_process'
+import type { SpawnSyncReturns } from 'node:child_process'
 import { join } from 'node:path'
 import type { PwshArgs } from './type.ts'
 
-/** 注册通过 Windows 沙箱执行的 PowerShell 命令工具。 */
+/**
+ * 注册默认受限、可单次申请升级的 PowerShell 命令工具。
+ * @param ctx 提供 agentTools 和 sandbox 服务的插件上下文。
+ * @param workspaceRoot 命令工作目录及默认写入边界。
+ * @returns 无返回值；向工具集合注册 pwsh。
+ */
 export function applyPwshTool(ctx: Context,workspaceRoot: string): void {
+    /**
+     * 构造 PowerShell 启动参数，根据本次审批结果选择沙箱并同步执行。
+     * @param command 已通过入口校验的 PowerShell 命令。
+     * @param approved 本次命令是否已获准在沙箱外执行。
+     * @returns 进程退出状态、标准输出、错误输出及启动错误。
+     */
+    function runCommand(command: string, approved: boolean): SpawnSyncReturns<string> {
+        const powershell = join(
+            process.env.SystemRoot!,
+            'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe',
+        )
+        const script =
+            '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); '
+            + '$OutputEncoding = [Console]::OutputEncoding; '
+            + '$ErrorActionPreference = "Stop"; $ProgressPreference = "SilentlyContinue"; '
+            + command
+            + '\nif ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }'
+
+        let argv = [
+            powershell,
+            '-NoLogo', '-NoProfile', '-NonInteractive',
+            '-OutputFormat', 'Text',
+            '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64'),
+        ]
+        if (!approved) {
+            argv = ctx.sandbox.confine(argv, { mode: 'workspace-write', workspaceRoot: workspaceRoot })
+        }
+
+        return childProcess.spawnSync(argv[0]!, argv.slice(1), {
+            cwd: workspaceRoot,
+            encoding: 'utf8',
+            windowsHide: true,
+            stdio: ['ignore', 'pipe', 'pipe'],
+        })
+    }
+
     ctx.agentTools.append({
         definition: {
             type: 'function',
             function: {
                 name: 'pwsh',
-                description: `执行 Windows PowerShell 命令，返回退出码、标准输出和错误输出。工作目录固定为 ${workspaceRoot}；每次启动新进程，写入受工作区沙箱约束。`,
+                description: `执行 Windows PowerShell 命令，返回退出码、标准输出和错误输出。工作目录固定为 ${workspaceRoot}；默认在 workspace-write 沙箱内运行，不需要审批。确认操作需要沙箱外权限时，可用同一条命令加 sandbox_permissions: danger-full-access 和 justification 申请单次升级。只有审批通过才会在沙箱外执行，不要把普通命令错误当作沙箱拒绝，也不要自动重复有副作用的命令。`,
                 parameters: {
                     type: 'object',
                     properties: {
                         command: { type: 'string' },
+                        sandbox_permissions: {
+                            type: 'string',
+                            enum: ['workspace-write', 'danger-full-access'],
+                            description: '默认 workspace-write；只有申请更宽权限时才需要指定 danger-full-access。',
+                        },
+                        justification: { type: 'string', description: '为什么此命令需要沙箱外权限。' },
                     },
                     required: ['command'],
                 },
             },
         },
 
-        async execute(args) {
+        async execute(args, exec) {
             try {
-                const { command } = args as PwshArgs
-                const powershell = join(
-                    process.env.SystemRoot!,
-                    'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe',
-                )
-                const script =
-                    '[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); '
-                    + '$OutputEncoding = [Console]::OutputEncoding; '
-                    + '$ErrorActionPreference = "Stop"; $ProgressPreference = "SilentlyContinue"; '
-                    + command
-                    + '\nif ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }'
+                const { command, sandbox_permissions, justification } = args as PwshArgs
+                // 等价展开：
+                // const options = args as PwshArgs
+                // const command = options.command
+                // const sandbox_permissions = options.sandbox_permissions
+                // const justification = options.justification
+                if (typeof command !== 'string' || command.trim().length === 0) {
+                    throw new Error('command 必须是非空字符串')
+                }
+                if (sandbox_permissions !== undefined
+                    && sandbox_permissions !== 'workspace-write'
+                    && sandbox_permissions !== 'danger-full-access') {
+                    throw new Error('不支持的 sandbox_permissions')
+                }
 
-                const argv = ctx.sandbox.confine([
-                    powershell,
-                    '-NoLogo', '-NoProfile', '-NonInteractive',
-                    '-OutputFormat', 'Text',
-                    '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64'),
-                ], { mode: 'workspace-write', workspaceRoot })
+                let approved = false
+                if (sandbox_permissions === 'danger-full-access') {
+                    if (typeof justification !== 'string' || justification.trim().length === 0) {
+                        throw new Error('申请沙箱权限升级必须提供 justification')
+                    }
+                    if (exec.agent === undefined || exec.callId === undefined) {
+                        throw new Error('权限升级审批缺少当前 Agent 或工具调用 ID')
+                    }
+                    const request: SandboxApprovalRequest = {
+                        agent: exec.agent,
+                        callId: exec.callId,
+                        tool: 'pwsh',
+                        command: command,
+                        workspaceRoot: workspaceRoot,
+                        currentMode: 'workspace-write',
+                        requestedMode: 'danger-full-access',
+                        justification: justification,
+                        allowed: false,
+                        reason: '未注册审批器或未获批准',
+                    }
+                    await ctx.serial('sandbox/approval', request)
+                    if (!request.allowed) {
+                        throw new Error(`沙箱权限升级被拒绝：${request.reason}`)
+                    }
+                    approved = true
+                }
 
-                const result = spawnSync(argv[0]!, argv.slice(1), {
-                    cwd: workspaceRoot,
-                    encoding: 'utf8',
-                    windowsHide: true,
-                    stdio: ['ignore', 'pipe', 'pipe'],
-                })
+                const result = runCommand(command, approved)
 
                 return {
                     role: 'tool',
