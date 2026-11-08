@@ -23,6 +23,7 @@
     "persona": "workspace:*",
     "agent-tools": "workspace:*",
     "tool-fs": "workspace:*",
+    "tool-image": "workspace:*",
     "sandbox": "workspace:*",
     "tool-pwsh": "workspace:*",
     "tool-bilibili": "workspace:*",

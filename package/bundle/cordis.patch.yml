@@ -54,4 +54,7 @@
     - id: attachment-service
       name: attachment
       required: true
+    - id: image-tool
+      name: tool-image
+      required: true
 

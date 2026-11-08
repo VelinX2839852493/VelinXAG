@@ -1,0 +1,14 @@
+{
+  "name": "tool-image",
+  "version": "1.0.0",
+  "description": "读取本地图片并通过附件服务返回模型可见的图片内容",
+  "main": "./src/index.ts",
+  "type": "module",
+  "license": "ISC",
+  "dependencies": {
+    "@deepseek-ai/cordis": "^4.0.5",
+    "agent-tools": "workspace:*",
+    "attachment": "workspace:*",
+    "sandbox": "workspace:*"
+  }
+}

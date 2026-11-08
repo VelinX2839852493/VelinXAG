@@ -277,6 +277,21 @@ importers:
         specifier: workspace:*
         version: link:../attachment
 
+  package/attachment/tool-image:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      agent-tools:
+        specifier: workspace:*
+        version: link:../../core/tools
+      attachment:
+        specifier: workspace:*
+        version: link:../attachment
+      sandbox:
+        specifier: workspace:*
+        version: link:../../sandbox/sandbox
+
   package/boot/app-boot:
     dependencies:
       '@deepseek-ai/cordis':
@@ -336,6 +351,9 @@ importers:
       tool-fs:
         specifier: workspace:*
         version: link:../fs/tool-fs
+      tool-image:
+        specifier: workspace:*
+        version: link:../attachment/tool-image
       tool-pwsh:
         specifier: workspace:*
         version: link:../shell/tool-pwsh
