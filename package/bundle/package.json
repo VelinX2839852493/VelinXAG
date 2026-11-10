@@ -22,6 +22,8 @@
     "system-prompt": "workspace:*",
     "persona": "workspace:*",
     "agent-tools": "workspace:*",
+    "skill": "workspace:*",
+    "tool-skill": "workspace:*",
     "tool-fs": "workspace:*",
     "tool-image": "workspace:*",
     "sandbox": "workspace:*",

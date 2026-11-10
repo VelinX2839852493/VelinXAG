@@ -36,6 +36,12 @@
     - id: agent-tools-service
       name: agent-tools
       required: true
+    - id: skill-service
+      name: skill
+      required: true
+    - id: skill-tool
+      name: tool-skill
+      required: true
     - id: session-tool
       name: tool-session
       required: true

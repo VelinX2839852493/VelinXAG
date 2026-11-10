@@ -1,0 +1,12 @@
+{
+  "name": "skill",
+  "version": "1.0.0",
+  "description": "从固定文件夹发现并加载本地技能",
+  "main": "./src/index.ts",
+  "type": "module",
+  "license": "ISC",
+  "dependencies": {
+    "@deepseek-ai/cordis": "^4.0.5",
+    "yaml": "^2.9.1"
+  }
+}

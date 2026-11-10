@@ -339,6 +339,9 @@ importers:
       session-persistence:
         specifier: workspace:*
         version: link:../session/session-persistence
+      skill:
+        specifier: workspace:*
+        version: link:../skill/skill
       system-prompt:
         specifier: workspace:*
         version: link:../core/system-prompt
@@ -360,6 +363,9 @@ importers:
       tool-session:
         specifier: workspace:*
         version: link:../session/tool-session
+      tool-skill:
+        specifier: workspace:*
+        version: link:../skill/tool-skill
 
   package/compaction/compaction:
     dependencies:
@@ -508,6 +514,30 @@ importers:
       sandbox:
         specifier: workspace:*
         version: link:../../sandbox/sandbox
+
+  package/skill/skill:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+
+  package/skill/tool-skill:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      agent-tools:
+        specifier: workspace:*
+        version: link:../../core/tools
+      skill:
+        specifier: workspace:*
+        version: link:../skill
+      system-prompt:
+        specifier: workspace:*
+        version: link:../../core/system-prompt
 
   package/tools/time:
     dependencies:

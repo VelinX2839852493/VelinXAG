@@ -1,0 +1,14 @@
+{
+  "name": "tool-skill",
+  "version": "1.0.0",
+  "description": "向模型注入技能目录并注册 skill 加载工具",
+  "main": "./src/index.ts",
+  "type": "module",
+  "license": "ISC",
+  "dependencies": {
+    "@deepseek-ai/cordis": "^4.0.5",
+    "agent-tools": "workspace:*",
+    "skill": "workspace:*",
+    "system-prompt": "workspace:*"
+  }
+}
