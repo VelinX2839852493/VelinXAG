@@ -1,7 +1,7 @@
 /**
  * 实现带消息队列的 Agent 循环：接收输入、组装上下文、请求模型、执行工具。
- * 入口 followup/steer → send → wakeDriver → kick → chat → preStep。
- * kick 顺序处理多轮任务；chat 在一轮内反复请求模型，直到没有工具和补充输入。
+ * 入口 followup/steer → send → wakeDriver → kick → turn → preStep → step。
+ * kick 顺序处理多轮任务；turn 决定何时结束一轮，step 请求模型并执行本次工具调用。
  * @author VelinX
  * @date 2026-11-12
  */
@@ -174,8 +174,8 @@ export class ReactLoopAgent implements Agent {
       ) {
         const messages = this.claim('next-turn')
         // 本类 claim：先取完补充输入，再取一条普通输入；例如补充 [S]、普通 [A, B] 得到 [S, A]。
-        await this.chat(messages)
-        // 本类 chat：传入本轮消息数组，等待最终回复字符串；此处只等待完成，回复已写入会话。
+        await this.turn(messages)
+        // 本类 turn：传入本轮消息数组，等待最终回复字符串；此处只等待完成，回复已写入会话。
       }
     } finally {
       this.status = 'idle'
@@ -189,7 +189,7 @@ export class ReactLoopAgent implements Agent {
    * @param inputs 本轮已领取的用户消息；后续补充输入由 preStep 另行领取。
    * @returns 没有待执行工具且没有待处理补充输入时，最后一条助手回复的正文。
    */
-  async chat(inputs: Message[]): Promise<string> {
+  async turn(inputs: Message[]): Promise<string> {
     const agent = this
     // agent 和 this 指向同一个实例，便于把当前 Agent 放入插件事件与工具执行上下文。
 
@@ -217,30 +217,19 @@ export class ReactLoopAgent implements Agent {
     // 首步的输入已经写入会话；后续改成 next-step，才在 preStep 中领取新到的补充消息。
     while (true) {
 
-      const prepared = await this.preStep(target, agent)
       // 本类 preStep：传入本步边界和 Agent，返回系统提示、工具定义及插件处理后的历史。
-
-      // 按「系统提示 → 会话历史」组装本次模型请求，不把系统首部重复追加进历史。
-      const messages: Message[] = [
-        {
-          role: 'system',
-          content: prepared.assembly.system,
-        },
-        ...prepared.memory
-      ]
-
-      // 返回流接收完成后的助手消息；例如模型要读文件时，消息含 tool_calls，正文可能为空。
-      const assistant = await this.ctx.llm.chatStream(agent, messages, prepared.assembly.tools)
-
-      // 保存完整助手消息（包括工具调用与思考内容），使下一次请求能关联随后的工具结果。
-      agent.session.append(assistant)
+      const prepared = await this.preStep(target, agent)
       
+      // 本类 step：接收本步准备数据，返回完整助手消息；例如读文件的调用及结果会在返回前保存。
+      const assistant = await this.step(prepared)
+      
+
       // 没有工具调用时，先检查补充队列；有补充则继续请求模型，否则结束本轮。
       if (!assistant.tool_calls?.length) {
         // ?. 在 tool_calls 为 null/undefined 时得到 undefined，! 将其视为「没有工具」。
         // 普通写法：if (assistant.tool_calls == null || assistant.tool_calls.length === 0) { ... }
-        
-        // 模型请求期间收到的补充输入，继续在当前轮处理。
+
+        // continue 只控制当前 turn 的 while；step 返回后，由这里决定是否处理补充输入。
         if (this.inbox.nextStep.length > 0) {
           target = 'next-step'
           continue
@@ -261,26 +250,8 @@ export class ReactLoopAgent implements Agent {
 
         return assistant.content
       }
-      // 按模型给出的顺序逐个等待工具完成，再将结果写入同一会话。
-      for (const tool_call of assistant.tool_calls) {
 
-        // 执行工具
-        // 行为说明：execute 来自工具服务，按工具名执行解析后的参数，返回 Promise<Message>。
-        // 第三个参数是宿主上下文；例如调用 T1 时携带会话 ID、Agent 和 callId='T1'，供工具使用。
-        const resule = await this.ctx.agentTools.execute(
-          tool_call.function.name,
-          JSON.parse(tool_call.function.arguments),
-          { id: agent.sessionId, agent: agent, callId: tool_call.id }
-        )
-
-        // 记录工具
-        agent.session.append({
-          role: 'tool',
-          tool_call_id: tool_call.id,
-          content: resule.content,
-        })
-      }
-      // 工具结果已保存；下一次模型请求前消费补充输入，普通输入仍留给下一轮。
+      // 本步工具已经执行并保存；下一次请求前消费补充输入，普通输入仍留给下一轮。
       target = 'next-step'
     }
   }
@@ -288,7 +259,7 @@ export class ReactLoopAgent implements Agent {
 
   /**
    * 在请求模型前，处理补充输入、刷新动态上下文，再让插件调整本步历史。
-   * @param target next-step 时领取补充输入；next-turn 时输入已由 chat 保存。
+   * @param target next-step 时领取补充输入；next-turn 时输入已由 turn 保存。
    * @param agent 当前参与对话的 Agent。
    * @returns 系统提示、动态上下文、工具定义，以及 agent/pre-step 处理后的历史数组。
    */
@@ -355,6 +326,60 @@ export class ReactLoopAgent implements Agent {
     }
   }
 
+  /**
+   * 执行一个模型步骤：发送本步请求、保存助手消息，并顺序执行和保存本次工具结果。
+   * @param prepared preStep 组装的系统提示、工具定义和请求历史。
+   * @returns 正文为字符串的完整助手消息，供 turn 判断继续或结束；不在这里结束整轮。
+   * @throws 模型请求、工具参数解析或工具执行失败时，错误交给驱动器向外传递。
+   */
+  private async step(prepared: PreparedStep): Promise<Message & { content: string }> {
+    // & 将类型要求合在一起：保留 Message 的字段，同时要求 content 为字符串而不是内容块数组。
+    // async 返回 Promise；turn 中的 await this.step(prepared) 会等本次模型和全部工具处理完。
+    const agent = this
+
+    // 按「系统提示 → 会话历史」组装本次请求，不把系统首部重复追加进历史。
+    const messages: Message[] = [
+      {
+        role: 'system',
+        content: prepared.assembly.system,
+      },
+      ...prepared.memory
+    ]
+    // ... 把历史消息逐个放入数组；普通写法是先创建只含 system 的 messages，
+    // 再执行 for (const message of prepared.memory) { messages.push(message) }。
+
+    const assistant = await this.ctx.llm.chatStream(agent, messages, prepared.assembly.tools)
+    // 行为说明：LlmService.chatStream 接收 Agent、请求消息及工具定义，返回完整助手消息。
+    // 例如模型要求读文件时，返回值包含 tool_calls，正文可能为空。
+
+    // 保存完整助手消息（包括工具调用与思考内容），使下一次请求能关联随后的工具结果。
+    agent.session.append(assistant)
+
+    // 没有工具时，本步直接完成；是否还有补充输入、能否结束整轮，统一由 turn 决定。
+    if (!assistant.tool_calls?.length) return assistant
+
+    // 按模型给出的顺序逐个等待工具完成，再将结果写入同一会话。
+    for (const tool_call of assistant.tool_calls) {
+      // 行为说明：execute 来自工具服务，按工具名执行解析后的参数，返回 Promise<Message>。
+      // 第三个参数是宿主上下文；例如调用 T1 时携带会话 ID、Agent 和 callId='T1'，供工具使用。
+      const resule = await this.ctx.agentTools.execute(
+        tool_call.function.name,
+        JSON.parse(tool_call.function.arguments),
+        { id: agent.sessionId, agent: agent, callId: tool_call.id }
+      )
+      // 行为说明：JavaScript 的 JSON.parse 接收 JSON 字符串，返回解析值；非法 JSON 会抛错。
+      // 例如 '{"path":"README.md"}' 得到 { path: 'README.md' }，然后作为工具参数传入。
+
+      // 记录工具；例如调用 T1 的返回正文为 R，追加的 tool 消息就用 T1 关联这个结果。
+      agent.session.append({
+        role: 'tool',
+        tool_call_id: tool_call.id,
+        content: resule.content,
+      })
+    }
+
+    return assistant
+  }
 
     /**
    * 取走本步输入：始终清空补充队列，新轮次再额外取一条普通输入。
