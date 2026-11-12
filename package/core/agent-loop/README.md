@@ -10,8 +10,19 @@
 - `src/type.ts` 定义 `AgentLoopService`，供包内实现和上下文类型声明使用。
 - 默认导出的 `AgentLoopServiceImpl` 继承 Cordis `Service` 并实现该接口。
 - 注册插件后通过 `ctx.agentLoop: AgentLoopService` 调用，调用方不依赖实现类。
-- `chat(agent: Agent, prompt: Message['content']): Promise<string>` 接收 Agent 和用户输入，返回不再调用工具的助手回复。
+- `create(session, sessionId, agentOptions): Agent` 创建绑定会话的 `ReactLoopAgent`；`agentOptions.think` 指定模型思考强度。
+- `ReactLoopAgent` 实现 `Agent` 接口，维护消息队列、运行状态与模型和工具的循环。
 
-服务依赖 `ctx.llm`、`ctx.systemPrompt` 和 `ctx.agentTools`，需在调用 `chat()` 前注册对应插件。
+服务依赖 `ctx.llm`、`ctx.systemPrompt` 和 `ctx.agentTools`，需在使用 Agent 前注册对应插件。
+
+## 执行顺序
+
+1. 调用 `followup(message)` 提交下一轮输入，或调用 `steer(message)` 提交当前轮的补充输入。方法入队后立即返回；Agent 空闲时会启动驱动器。
+2. `wakeDriver()` 保证同一实例只运行一个驱动器；`kick()` 通过 `claim('next-turn')` 先领取全部补充消息，再领取一条普通消息，交给 `chat(inputs)`。
+3. `chat()` 先触发 `agent/pre-message` 处理每条输入，再保存到会话。每次模型请求前，`preStep()` 刷新系统提示、动态上下文与工具定义，并触发 `agent/pre-step` 处理请求历史。
+4. 流式模型回复完整接收后写入会话。若包含工具调用，则顺序执行工具，把带有 `tool_call_id` 的结果追加到历史，再请求模型。后续每一步都会先领取新到的补充消息。
+5. 若回复不含工具调用但还有补充消息，则继续本轮；否则触发 `agent/turn-end` 并返回最后的回复正文。驱动器继续领取下一轮输入，最终恢复 `idle`。
+
+`whenIdle(): Promise<void>` 等待当前驱动器完成，等待期间若驱动器更换则继续等待；它不返回某条消息的回复。模型、工具或插件异常会向外传递，驱动器仍会恢复 `idle`，不会自动重试失败轮次。
 
 升级审批由终端工具内的权限申请分支触发，独立 `approval` 包监听处理；循环不永久改变沙箱模式。

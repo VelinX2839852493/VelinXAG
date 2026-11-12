@@ -6,7 +6,7 @@
 import type { Message } from 'llm'
 import type { Agent, StreamDelta } from "./type.ts"
 
-export type { Agent, StreamDelta } from "./type.ts"
+export type * from "./type.ts"
 export type { SandboxApprovalRequest } from './approval.ts'
 
 

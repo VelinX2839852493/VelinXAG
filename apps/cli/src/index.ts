@@ -33,13 +33,9 @@ session.restore(
   await ctx.sessionPersistence.read(sessionId)
 )
 
-// 同一次 CLI 会话持续使用这个对象。
-const agent: Agent = {
-  session: session,
-  status: 'idle',
-  think: 'low',
-  sessionId:sessionId 
-}
+const agent = ctx.agentLoop.create(session, sessionId,{think:'low'})
+
+
 
 let lastType: 'reasoning_content' | 'content' | undefined
 
@@ -68,7 +64,9 @@ while (true) {
   try {
     const input = await terminal.question('请输入问题：')
     lastType = undefined
-    await ctx.agentLoop.chat(agent, input)
+    // 后续输入始终调用这个实例。
+    agent.followup({ role: 'user', content: input })
+    await agent.whenIdle()
     process.stdout.write('\n\n')
   } catch (error) {
     console.error('发生错误：', error)

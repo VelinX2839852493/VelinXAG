@@ -408,6 +408,9 @@ importers:
       llm:
         specifier: workspace:*
         version: link:../../llm/llm
+      session:
+        specifier: workspace:*
+        version: link:../../session/session
 
   package/core/log:
     dependencies:
