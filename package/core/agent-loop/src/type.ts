@@ -22,6 +22,10 @@ export interface PromptAssembly{
 
 /** preStep 的返回值：静态请求配置与本步实际使用的历史。 */
 export interface PreparedStep {
+  /** enter 允许请求模型；reject 拒绝本步，由 turn 结束当前轮。 */
+  kind: 'enter' | 'reject'
+  /** 本步从队列领取的原始输入；turn 用首步的输入保留 turn-end 的 prompt。 */
+  inputs: Message[]
   assembly: PromptAssembly
   /** agent/pre-step 监听器处理后的消息；不包含单独放在首部的系统提示。 */
   memory: Message[]

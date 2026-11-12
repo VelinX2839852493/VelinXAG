@@ -18,8 +18,8 @@
 ## 执行顺序
 
 1. 调用 `followup(message)` 提交下一轮输入，或调用 `steer(message)` 提交当前轮的补充输入。方法入队后立即返回；Agent 空闲时会启动驱动器。
-2. `wakeDriver()` 保证同一实例只运行一个驱动器；`kick()` 通过 `claim('next-turn')` 先领取全部补充消息，再领取一条普通消息，交给 `turn(inputs)`。
-3. `turn()` 先触发 `agent/pre-message` 处理每条输入，再保存到会话。每次模型请求前，`preStep()` 刷新系统提示、动态上下文与工具定义，并触发 `agent/pre-step` 处理请求历史。
+2. `wakeDriver()` 保证同一实例只运行一个驱动器；`kick()` 仅顺序调用 `turn()`，不领取消息。
+3. `turn()` 的首步调用 `preStep('next-turn', agent)`，由它领取全部补充消息和一条普通消息；后续步骤使用 `next-step`，只领取补充消息。`preStep()` 统一预处理和保存输入、刷新请求数据，并触发 `agent/pre-step`；返回 `reject` 时结束本轮。
 4. `step(prepared)` 发送一次模型请求，保存完整助手消息，并顺序执行和保存本次工具结果，然后把助手消息返回给 `turn()`。后续每一步都会先领取新到的补充消息。
 5. 若回复不含工具调用但还有补充消息，则继续本轮；否则触发 `agent/turn-end` 并返回最后的回复正文。驱动器继续领取下一轮输入，最终恢复 `idle`。
 

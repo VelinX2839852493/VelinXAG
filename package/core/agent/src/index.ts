@@ -24,10 +24,11 @@ declare module '@deepseek-ai/cordis' {
       delta: StreamDelta
     }): void
 
+    /** 保留原来的历史处理方式；监听器可返回 reject，阻止本步调用模型。 */
     'agent/pre-step'(payload: {
       agent: Agent
       memory: Message[]
-    }): Promise<void>
+    }): Promise<void | { kind: 'reject' }>
 
     'agent/turn-end'(payload: {
       agent: Agent

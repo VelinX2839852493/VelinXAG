@@ -65,6 +65,50 @@ function createFixture(t: TestContext, respond: Context['llm']['chatStream']) {
   return { ctx: ctx, agent: agent, requests: requests, turns: turns }
 }
 
+test('preStep 返回 reject 时不进入模型步骤', { timeout: 5000 }, async (t) => {
+  const fixture = createFixture(t, async () => {
+    throw new Error('被拒绝的步骤不应请求模型')
+  })
+  fixture.ctx.on('agent/pre-step', async () => ({ kind: 'reject' }))
+
+  fixture.agent.followup({ role: 'user', content: '拒绝本步' })
+  await fixture.agent.whenIdle()
+
+  assert.equal(fixture.requests.length, 0)
+  assert.equal(fixture.turns.length, 0)
+  assert.equal(fixture.agent.status, 'idle')
+})
+
+test('首步统一领取并预处理输入，每轮结束仍保留该轮的原始 prompt', { timeout: 5000 }, async (t) => {
+  const fixture = createFixture(t, async () => ({ role: 'assistant', content: '完成' }))
+  const prompts: Message['content'][] = []
+  fixture.ctx.on('agent/pre-message', async (payload) => {
+    payload.content = '处理后：' + payload.content
+  })
+  fixture.ctx.on('agent/turn-end', async (payload) => {
+    prompts.push(payload.prompt)
+  })
+
+  // 首轮一起领取补充消息和第一条普通消息；第二条普通消息必须留给下一轮。
+  fixture.agent.inbox.nextStep.push({ role: 'user', content: '补充' })
+  fixture.agent.followup({ role: 'user', content: '第一轮' })
+  fixture.agent.followup({ role: 'user', content: '第二轮' })
+  await fixture.agent.whenIdle()
+
+  assert.equal(fixture.requests.length, 2)
+  assert.deepEqual(fixture.requests[0]!.slice(1), [
+    { role: 'user', content: '处理后：补充' },
+    { role: 'user', content: '处理后：第一轮' },
+  ])
+  assert.deepEqual(fixture.requests[1]!.slice(1), [
+    { role: 'user', content: '处理后：补充' },
+    { role: 'user', content: '处理后：第一轮' },
+    { role: 'assistant', content: '完成' },
+    { role: 'user', content: '处理后：第二轮' },
+  ])
+  assert.deepEqual(prompts, ['第一轮', '第二轮'])
+})
+
 test('普通回复和空工具列表都只触发一次本轮结束', { timeout: 5000 }, async (t) => {
   let calls = 0
   const fixture = createFixture(t, async () => {
