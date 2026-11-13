@@ -52,7 +52,7 @@ export class ReactLoopAgent implements Agent {
   /** 当前驱动器的完成信号，供 whenIdle 等待。 */
   private activityDone: Promise<void> = Promise.resolve()
   /** 外层循环持有本轮停止信号，下一轮重新创建。 */
-  private abort: AbortControl·ler | undefined
+  private abort: AbortController | undefined
 
   private ctx: Context
 
