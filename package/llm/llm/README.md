@@ -24,3 +24,6 @@ Chat Completions HTTP 服务，负责发送消息数组并返回原始响应。
 当前仅检查接口地址是否存在，不会自动重试。流式响应不能使用 `response.json()` 读取；同一响应正文只能消费一次。
 
 外层取消由 `agent-loop` 处理；本服务完成当前请求和流式读取，返回后由循环决定是否继续。
+
+发送阶段的网络失败使用 `LLM_NETWORK_ERROR`；HTTP 429、502、503、504 使用 `LLM_TEMPORARY_HTTP_ERROR`，其他 HTTP 错误使用 `LLM_HTTP_ERROR`。
+本服务只分类错误，不自行重试；主对话的重试由 `agent-loop` 和独立 `llm-retry` 插件协作处理。流式读取中途异常不自动重试。

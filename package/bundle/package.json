@@ -17,6 +17,7 @@
     "session-persistence": "workspace:*",
     "tool-session": "workspace:*",
     "llm": "workspace:*",
+    "llm-retry": "workspace:*",
     "approval": "workspace:*",
     "agent-loop": "workspace:*",
     "system-prompt": "workspace:*",

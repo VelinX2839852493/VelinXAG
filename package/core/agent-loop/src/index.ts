@@ -279,7 +279,23 @@ export class ReactLoopAgent implements Agent {
       ...prepared.memory
     ]
 
-    const assistant = await this.ctx.llm.chatStream(agent, messages, prepared.assembly.tools)
+    let assistant: Message & { content: string }
+    let retry = 0
+
+    // 仅模型请求参与重试，成功后才保存消息和执行工具。
+    while (true) {
+      try {
+        assistant = await this.ctx.llm.chatStream(agent, messages, prepared.assembly.tools)
+        break
+      } catch (error) {
+        const decision = await this.ctx.serial('agent/request-error', {
+          agent,
+          error,
+          retry: ++retry,
+        })
+        if (decision?.kind !== 'retry') throw error
+      }
+    }
 
     // 保留完整助手消息，包括工具调用与思考内容。
     agent.session.append(assistant)

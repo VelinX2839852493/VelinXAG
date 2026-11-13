@@ -1,0 +1,12 @@
+{
+  "name": "llm-retry",
+  "version": "1.0.0",
+  "description": "模型请求失败后的有限次数重试策略",
+  "main": "./src/index.ts",
+  "type": "module",
+  "dependencies": {
+    "@deepseek-ai/cordis": "^4.0.5",
+    "agent": "workspace:*",
+    "llm": "workspace:*"
+  }
+}

@@ -2,6 +2,9 @@
 
 提供 Agent、流式消息增量和生命周期事件类型。
 
+`agent/request-error` 携带 `agent`、原始 `error` 和从 1 开始的 `retry` 序号。
+监听器返回 `{ kind: 'retry' }` 时，循环重新请求本步模型；没有决定时继续抛出原始错误。
+
 `Agent.cancel(cause?, options?)` 请求停止当前轮，默认原因为 `{ kind: 'user' }`，并清空待处理输入。
 应用退出时使用 `{ kind: 'disposed' }`；`{ keepInbox: true }` 保留队列，等待新输入唤醒。
 取消本身立即返回，由 `preStep()` 检查取消状态；`whenIdle()` 等待实际空闲。

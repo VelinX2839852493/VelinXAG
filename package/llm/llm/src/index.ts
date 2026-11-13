@@ -2,7 +2,7 @@
  * 实现 Chat Completions 模型服务，通过 fetch 发送消息并返回 HTTP 响应。
  * 继承 Cordis Service 将实现注册为 ctx.llm，对外暴露 LlmService 接口。
  * @author VelinX
- * @date 2026-10-23
+ * @date 2026-11-13
  */
 import type { ToolDefinition } from 'agent-tools/src/type.ts'
 import type { Agent, StreamDelta } from 'agent'
@@ -98,7 +98,7 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
 
       // 原始返回报文
       const response = await fetch(this.apiUrl, json).catch(cause => {
-        throw new HarnessError('模型请求失败', 'LLM_REQUEST_ERROR', { cause })
+        throw new HarnessError('模型网络请求失败', 'LLM_NETWORK_ERROR', { cause })
       })
 
       if (!response.ok) {
@@ -108,7 +108,7 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
         this.logger.error(message)
         throw new HarnessError(
           message,
-          'LLM_HTTP_ERROR',
+          [429, 502, 503, 504].includes(response.status) ? 'LLM_TEMPORARY_HTTP_ERROR' : 'LLM_HTTP_ERROR',
         )
       }
 

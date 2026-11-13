@@ -21,6 +21,9 @@
     - id: chat-completions-llm
       name: llm
       required: true
+    - id: llm-retry
+      name: llm-retry
+      required: true
     - id: sandbox-approval
       name: approval
       required: true

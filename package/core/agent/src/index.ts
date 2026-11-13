@@ -1,7 +1,7 @@
 /**
  * 导出 Agent 与沙箱升级审批参数，并声明 Agent 生命周期事件。
  * @author VelinX
- * @date 2026-11-06
+ * @date 2026-11-13
  */
 import type { Message } from 'llm'
 import type { Agent, StreamDelta } from "./type.ts"
@@ -29,6 +29,17 @@ declare module '@deepseek-ai/cordis' {
       agent: Agent
       memory: Message[]
     }): Promise<void | { kind: 'reject' }>
+
+    /**
+     * 请求失败后询问重试策略，不重新领取本步输入。
+     * @param payload 当前 Agent、原始错误及准备进行的重试序号，从 1 开始。
+     * @returns retry 允许再次请求模型；无决定时保留原始错误。
+     */
+    'agent/request-error'(payload: {
+      agent: Agent
+      error: unknown
+      retry: number
+    }): Promise<void | { kind: 'retry' }>
 
     'agent/turn-end'(payload: {
       agent: Agent

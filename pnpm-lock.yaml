@@ -321,6 +321,9 @@ importers:
       llm:
         specifier: workspace:*
         version: link:../llm/llm
+      llm-retry:
+        specifier: workspace:*
+        version: link:../llm/llm-retry
       log:
         specifier: workspace:*
         version: link:../core/log
@@ -461,6 +464,18 @@ importers:
       agent-tools:
         specifier: workspace:*
         version: link:../../core/tools
+
+  package/llm/llm-retry:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      agent:
+        specifier: workspace:*
+        version: link:../../core/agent
+      llm:
+        specifier: workspace:*
+        version: link:../llm
 
   package/preset/persona: {}
 
