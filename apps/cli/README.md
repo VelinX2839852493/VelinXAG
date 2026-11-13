@@ -1,10 +1,12 @@
 # cli
 
-终端应用入口，负责启动应用、读取一条用户输入并打印助手回复。
+终端应用入口，负责启动应用、恢复会话、连续读取用户输入并打印流式回复。
 
-- `src/index.ts`：通过 Node.js readline 读取输入，调用 `AgentLoopService.chat()`。
-- `boot('cli')` 返回仍然存活的 Cordis 上下文；CLI 在 `finally` 中关闭输入并释放插件。
-- 当前是单次问答，尚未实现连续输入或对话历史。
+- `src/index.ts` 使用 `ctx.agentLoop.create()` 创建 Agent，通过 `followup()` 入队，再用 `whenIdle()` 等待任务收尾。
+- 运行时按 `Ctrl+C` 请求取消当前轮，并默认清空待处理输入；取消状态在下一次 `preStep()` 检查时生效，再次按键不会重复请求取消。停止后可继续提问。
+- `step()` 保留原有模型和工具执行流程，不增加逐工具取消判断或补造结果。
+- PowerShell 保留同步执行方式，命令运行期间 Node.js 不处理按键事件；取消在事件恢复处理后的循环边界生效。
+- 空闲时按 `Ctrl+C` 或关闭输入退出。CLI 等待当前任务结束后释放应用插件。
 
 在仓库根目录执行 `pnpm install`，再执行 `pnpm startTest`。后者会加载根目录 `.env`。
 

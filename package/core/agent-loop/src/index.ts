@@ -1,13 +1,13 @@
 /**
  * 驱动会话队列，按 turn → preStep → step 请求模型并执行工具。
  * @author VelinX
- * @date 2026-11-12
+ * @date 2026-11-13
  */
 
 import { Context, Service } from '@deepseek-ai/cordis'
 import type { AgentLoopService, PreparedStep } from './type.ts'
 import type { Message } from 'llm'
-import type { Agent, Inbox, InboxTarget, agentOptions } from "agent"
+import type { Agent, AgentCancelCause, CancelOptions, Inbox, InboxTarget, agentOptions } from "agent"
 import type { SessionService } from 'session'
 
 declare module '@deepseek-ai/cordis' {
@@ -51,6 +51,8 @@ export class ReactLoopAgent implements Agent {
   }
   /** 当前驱动器的完成信号，供 whenIdle 等待。 */
   private activityDone: Promise<void> = Promise.resolve()
+  /** 外层循环持有本轮停止信号，下一轮重新创建。 */
+  private abort: AbortControl·ler | undefined
 
   private ctx: Context
 
@@ -78,6 +80,20 @@ export class ReactLoopAgent implements Agent {
     this.send(message, 'next-step')
   }
 
+  /**
+   * 通知当前轮停止，运行状态由驱动器完成收尾后更新。
+   * @param cause 取消来源，默认用户取消。
+   * @param options keepInbox 为 true 时仅保留队列，不自动续跑。
+   * @returns 无；调用 whenIdle 等待工具和驱动器退出。
+   */
+  cancel(cause: AgentCancelCause = { kind: 'user' }, options: CancelOptions = {}): void {
+    if (!options.keepInbox) {
+      this.inbox.nextTurn.length = 0
+      this.inbox.nextStep.length = 0
+    }
+    this.abort?.abort(cause)
+  }
+
   /** 等待驱动器完全空闲；期间若驱动器更换，则继续等待。 */
   async whenIdle(): Promise<void> {
     let activity: Promise<void>
@@ -90,6 +106,8 @@ export class ReactLoopAgent implements Agent {
 
   /** 入队，并在空闲时唤醒驱动器。 */
   private send(message: Message, target: InboxTarget): void {
+    // 旧轮已经取消时，新补充输入也必须留给下一轮。
+    if (this.abort?.signal.aborted) target = 'next-turn'
     if (target === 'next-turn') {
       this.inbox.nextTurn.push(message)
     } else {
@@ -104,6 +122,7 @@ export class ReactLoopAgent implements Agent {
     if (this.status === 'running') return
 
     this.status = 'running'
+    this.abort = new AbortController()
     this.activityDone = this.kick()
   }
 
@@ -116,7 +135,11 @@ export class ReactLoopAgent implements Agent {
       ) {
         await this.turn()
       }
+    } catch (error) {
+      // 用户取消是正常停止，其余失败保持原来的错误语义。
+      if (!this.abort?.signal.aborted) throw error
     } finally {
+      this.abort = undefined
       this.status = 'idle'
     }
   }
@@ -176,6 +199,10 @@ export class ReactLoopAgent implements Agent {
    * @returns 准入决定、本步输入及处理后的请求数据。
    */
   private async preStep(target: InboxTarget, agent: Agent): Promise<PreparedStep> {
+    // 先检查上一轮是否已取消，保留的队列不能直接开启新一轮。
+    this.abort!.signal.throwIfAborted()
+    if (target === 'next-turn') this.abort = new AbortController()
+    const signal = this.abort!.signal
 
     //从消息队列取消息
     const inputs = this.claim(target)
@@ -190,6 +217,7 @@ export class ReactLoopAgent implements Agent {
 
       //预处理取出的消息
       await this.ctx.serial('agent/pre-message', payload)
+      signal.throwIfAborted()
 
       //存入历史
       agent.session.append({
@@ -213,7 +241,7 @@ export class ReactLoopAgent implements Agent {
 
     const payload = {
       agent,
-      memory: agent.session.getHistory().slice()
+      memory: agent.session.getHistory().slice(),
     }
 
     //系统提示词装入
@@ -222,6 +250,7 @@ export class ReactLoopAgent implements Agent {
 
     // 插件可替换请求历史，或返回 reject 拒绝本步。
     const decision = await this.ctx.serial('agent/pre-step', payload)
+    signal.throwIfAborted()
 
     let kind: 'enter' | 'reject' = 'enter'
     if (decision && decision.kind === 'reject') kind = 'reject'

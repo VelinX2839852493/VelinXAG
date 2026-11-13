@@ -1,4 +1,9 @@
 
+/**
+ * 在上下文超过阈值时总结旧历史，同步持久化与内存会话。
+ * @author VelinX
+ * @date 2026-11-13
+ */
 import type { CompactionService } from "./type.ts"
 import { Context, Service } from '@deepseek-ai/cordis'
 import type { Agent } from "agent";
@@ -23,6 +28,11 @@ export default class CompactionServiceImpl extends Service implements Compaction
         })
     }
 
+    /**
+     * 检查上下文并按需压缩。
+     * @param agent 当前 Agent，提供会话及持久化标识。
+     * @returns 当前可用于模型请求的完整历史或压缩历史。
+     */
     async compactIfNeeded(agent: Agent): Promise<Message[]> {
         let characters = 0
 
@@ -81,7 +91,12 @@ export default class CompactionServiceImpl extends Service implements Compaction
         return memory
     }
 
-    /** 调用模型，将旧消息总结为摘要字符串。 */
+    /**
+     * 调用模型，将旧消息总结为摘要字符串。
+     * @param agent 当前 Agent，提供模型配置。
+     * @param messages 需要汇总的旧历史。
+     * @returns 模型生成的摘要正文。
+     */
     private async summarize(agent: Agent, messages: Message[]): Promise<string> {
         const response = await this.ctx.llm.chat(agent, [
             {

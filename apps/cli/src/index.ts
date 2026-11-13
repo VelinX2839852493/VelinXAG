@@ -1,12 +1,11 @@
 /**
- * 启动一次终端对话：加载应用、读取用户输入、调用 AgentLoopService 并打印回复。
- * 在成功或异常结束后关闭输入接口，并释放应用插件。
+ * 连续读取终端输入并打印流式回复；运行时 Ctrl+C 取消，空闲时 Ctrl+C 退出。
+ * 退出时先等待当前任务收尾，再关闭终端和释放应用插件。
  * @author VelinX
- * @date 2026-10-23
+ * @date 2026-11-13
  */
 import boot from 'app-boot'
 import { createInterface } from 'node:readline/promises'
-import type { Agent } from 'agent'
 import { Logger } from '@deepseek-ai/cordis'
 
 const ctx = await boot('cli')
@@ -58,22 +57,68 @@ const terminal = createInterface({
   output: process.stdout
 })
 
+const questions = new AbortController()
+let exiting = false
+let cancelling = false
+let reportedError: unknown
 
+/**
+ * 处理终端按键或进程 SIGINT：运行时请求取消，空闲时结束提问。
+ * @returns 无返回值；重复取消不会再次操作正在收尾的任务。
+ */
+function onInterrupt(): void {
+  if (cancelling) return
+  if (agent.status === 'running') {
+    cancelling = true
+    agent.cancel()
+    process.stdout.write('\n正在取消，等待当前调用结束…\n')
+    return
+  }
+  terminal.close()
+}
 
-while (true) {
-  try {
-    const input = await terminal.question('请输入问题：')
+/**
+ * 处理 Ctrl+D、输入关闭或主动退出，取消未结束的任务及当前提问。
+ * @returns 无返回值；实际资源释放由外层 finally 等待完成。
+ */
+function onClose(): void {
+  exiting = true
+  questions.abort()
+  agent.cancel({ kind: 'disposed' })
+}
+
+terminal.on('SIGINT', onInterrupt)
+terminal.on('close', onClose)
+process.on('SIGINT', onInterrupt)
+
+try {
+  while (!exiting) {
+    const input = await terminal.question('请输入问题：', { signal: questions.signal })
+    if (exiting) break
     lastType = undefined
     // 后续输入始终调用这个实例。
     agent.followup({ role: 'user', content: input })
     await agent.whenIdle()
-    process.stdout.write('\n\n')
-  } catch (error) {
+    process.stdout.write(cancelling ? '\n已取消。\n\n' : '\n\n')
+    cancelling = false
+  }
+} catch (error) {
+  if (!exiting) {
+    reportedError = error
     console.error('发生错误：', error)
-    terminal.close()
-    await ctx.fiber.dispose()
-    break
+  }
+} finally {
+  terminal.off('SIGINT', onInterrupt)
+  terminal.off('close', onClose)
+  process.off('SIGINT', onInterrupt)
+  terminal.close()
+  agent.cancel({ kind: 'disposed' })
+  // 执行错误可能已在主循环报告；这里只确保释放前已没有运行中的任务。
+  try {
+    await agent.whenIdle()
+  } catch (error) {
+    if (error !== reportedError) console.error('任务收尾失败：', error)
   } finally {
-
+    await ctx.fiber.dispose()
   }
 }

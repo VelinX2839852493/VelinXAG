@@ -11,3 +11,10 @@ data/
 .npm-cache
 tools/*
 logs
+# 忽略所有测试目录
+**/test/
+**/tests/
+
+# 忽略其他位置的测试文件
+*.test.*
+*.spec.*
