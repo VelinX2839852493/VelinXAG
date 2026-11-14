@@ -32,7 +32,7 @@ session.restore(
   await ctx.sessionPersistence.read(sessionId)
 )
 
-const agent = ctx.agentLoop.create(session, sessionId,{think:'low'})
+const agent = ctx.agentLoop.create(session, sessionId,{think:'high'})
 
 
 

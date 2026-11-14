@@ -1,15 +1,15 @@
 /**
  * 注册 PowerShell 工具：普通命令使用工作区沙箱，明确申请更宽权限时才触发审批。
  * 批准只影响当前进程；没有审批器、拒绝或异常时不执行越界命令。
+ * 命令异步执行，结束后才返回工具结果，等待期间不阻塞应用。
  * @author VelinX
- * @date 2026-11-06
+ * @date 2026-11-14
  */
 import type { Context } from '@deepseek-ai/cordis'
 import type { SandboxApprovalRequest } from 'agent'
 import type {} from 'agent-tools'
 import type {} from 'sandbox'
 import childProcess from 'node:child_process'
-import type { SpawnSyncReturns } from 'node:child_process'
 import { join } from 'node:path'
 import type { PwshArgs } from './type.ts'
 
@@ -21,12 +21,17 @@ import type { PwshArgs } from './type.ts'
  */
 export function applyPwshTool(ctx: Context,workspaceRoot: string): void {
     /**
-     * 构造 PowerShell 启动参数，根据本次审批结果选择沙箱并同步执行。
+     * 构造 PowerShell 启动参数，根据本次审批结果选择沙箱并异步执行。
      * @param command 已通过入口校验的 PowerShell 命令。
      * @param approved 本次命令是否已获准在沙箱外执行。
-     * @returns 进程退出状态、标准输出、错误输出及启动错误。
+     * @returns 命令结束后提供退出状态、标准输出、错误输出及进程错误的 Promise。
      */
-    function runCommand(command: string, approved: boolean): SpawnSyncReturns<string> {
+    function runCommand(command: string, approved: boolean): Promise<{
+        status: number | null
+        stdout: string
+        stderr: string
+        error: Error | undefined
+    }> {
         const powershell = join(
             process.env.SystemRoot!,
             'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe',
@@ -48,11 +53,23 @@ export function applyPwshTool(ctx: Context,workspaceRoot: string): void {
             argv = ctx.sandbox.confine(argv, { mode: 'workspace-write', workspaceRoot: workspaceRoot })
         }
 
-        return childProcess.spawnSync(argv[0]!, argv.slice(1), {
-            cwd: workspaceRoot,
-            encoding: 'utf8',
-            windowsHide: true,
-            stdio: ['ignore', 'pipe', 'pipe'],
+        return new Promise(resolve => {
+            const child = childProcess.execFile(argv[0]!, argv.slice(1), {
+                cwd: workspaceRoot,
+                encoding: 'utf8',
+                windowsHide: true,
+            }, (error, stdout, stderr) => {
+                const status = error === null ? 0
+                    : typeof error.code === 'number' ? error.code : null
+                resolve({
+                    status: status,
+                    stdout: stdout,
+                    stderr: stderr,
+                    error: error !== null && typeof error.code !== 'number' ? error : undefined,
+                })
+            })
+            // 立即提供 EOF，保持原先不接受交互输入的行为。
+            child.stdin?.end()
         })
     }
 
@@ -122,7 +139,7 @@ export function applyPwshTool(ctx: Context,workspaceRoot: string): void {
                     approved = true
                 }
 
-                const result = runCommand(command, approved)
+                const result = await runCommand(command, approved)
 
                 return {
                     role: 'tool',
