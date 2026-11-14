@@ -351,6 +351,9 @@ importers:
       time:
         specifier: workspace:*
         version: link:../tools/time
+      token-meter:
+        specifier: workspace:*
+        version: link:../llm/token-meter
       tool-bilibili:
         specifier: workspace:*
         version: link:../../tools/bilibili
@@ -384,6 +387,9 @@ importers:
       session-persistence:
         specifier: workspace:*
         version: link:../../session/session-persistence
+      token-meter:
+        specifier: workspace:*
+        version: link:../../llm/token-meter
 
   package/core/agent:
     dependencies:
@@ -473,6 +479,15 @@ importers:
       agent:
         specifier: workspace:*
         version: link:../../core/agent
+      llm:
+        specifier: workspace:*
+        version: link:../llm
+
+  package/llm/token-meter:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
       llm:
         specifier: workspace:*
         version: link:../llm

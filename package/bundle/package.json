@@ -18,6 +18,7 @@
     "tool-session": "workspace:*",
     "llm": "workspace:*",
     "llm-retry": "workspace:*",
+    "token-meter": "workspace:*",
     "approval": "workspace:*",
     "agent-loop": "workspace:*",
     "system-prompt": "workspace:*",

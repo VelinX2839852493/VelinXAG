@@ -1,13 +1,15 @@
 
 /**
  * 在上下文超过阈值时总结旧历史，同步持久化与内存会话。
+ * token 估算委托独立计量服务，当前模块只负责压缩检查和执行。
  * @author VelinX
- * @date 2026-11-13
+ * @date 2026-11-14
  */
 import type { CompactionService } from "./type.ts"
 import { Context, Service } from '@deepseek-ai/cordis'
 import type { Agent } from "agent";
 import type { Message } from "llm";
+import type {} from 'token-meter'
 
 declare module '@deepseek-ai/cordis' {
     /** 为 Cordis 上下文补充对话编排接口。 */
@@ -18,7 +20,7 @@ declare module '@deepseek-ai/cordis' {
 
 export default class CompactionServiceImpl extends Service implements CompactionService {
 
-    static inject = ['llm', 'sessionPersistence']
+    static inject = ['llm', 'sessionPersistence', 'tokenMeter']
 
     constructor(context: Context) {
         super(context, "compaction");
@@ -34,30 +36,9 @@ export default class CompactionServiceImpl extends Service implements Compaction
      * @returns 当前可用于模型请求的完整历史或压缩历史。
      */
     async compactIfNeeded(agent: Agent): Promise<Message[]> {
-        let characters = 0
-
         const history = agent.session.getHistory()
         const options = [agent.session.requestHeader(), ...history]
-
-        for (const message of options) {
-            if (typeof message.content === 'string') {
-                characters += message.content.length
-            } else {
-                for (const part of message.content) {
-                    if (part.type === 'text') {
-                        characters += part.text.length
-                    }
-                }
-            }
-            characters += message.reasoning_content?.length ?? 0
-            if (message.tool_calls?.length) {
-                characters += JSON.stringify(message.tool_calls).length
-            }
-        }
-
-
-        const estimatedTokens =
-            Math.ceil(characters / 4) + options.length * 4
+        const estimatedTokens = this.ctx.tokenMeter.measure(options)
 
         console.log('消息条数：', options.length)
         console.log('估算文本 token 数：', estimatedTokens)

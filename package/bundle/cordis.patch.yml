@@ -57,6 +57,9 @@
     - id: time-tool
       name: time
       required: true
+    - id: token-meter-service
+      name: token-meter
+      required: true
     - id: compaction-service
       name: compaction
       required: true
