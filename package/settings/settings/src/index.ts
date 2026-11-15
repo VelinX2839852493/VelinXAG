@@ -1,15 +1,15 @@
 /**
  * 挂载时从指定 JSON 文件加载配置，统一通过 ctx.settings 读写。
- * 文件缺失时创建空存储，保存和删除时同步写盘；不读取环境变量。
+ * 所有配置组统一为 active/profiles，选项正文支持任意 JSON，变更同步写盘。
  * @author VelinX
  * @date 2026-11-15
  */
 import { Context, Service } from '@deepseek-ai/cordis'
-import type { Config, ConfigValue, SettingsService } from './type.ts'
+import type { Config, ConfigGroup, ConfigValue, OptionInfo, SettingsService } from './type.ts'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 
-export type { ConfigValue, SettingsService } from './type.ts'
+export type { ConfigGroup, ConfigValue, OptionInfo, SettingsService } from './type.ts'
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
@@ -40,10 +40,32 @@ function assertConfigValue(value: unknown, parents = new Set<object>()): asserts
   parents.delete(value)
 }
 
-/** 使用本地 JSON 文件保存普通配置及密钥。 */
+/**
+ * 在文件加载和整组保存入口统一校验配置结构及选项正文。
+ * @param value 待校验的配置组。
+ * @returns 无返回值；结构无效时抛出不包含配置正文的错误。
+ */
+function assertConfigGroup(value: unknown): asserts value is ConfigGroup {
+  assertConfigValue(value)
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new TypeError('配置组必须是包含 active 和 profiles 的对象')
+  }
+  const profiles = value.profiles
+  if (!profiles || typeof profiles !== 'object' || Array.isArray(profiles) || !Object.keys(profiles).length) {
+    throw new TypeError('配置组的 profiles 必须是非空对象')
+  }
+  if (Object.keys(profiles).some(name => !name.trim())) {
+    throw new TypeError('配置组选项名称不能为空')
+  }
+  if (typeof value.active !== 'string' || !value.active.trim() || !Object.hasOwn(profiles, value.active)) {
+    throw new TypeError('配置组的 active 必须指向 profiles 中已保存的选项')
+  }
+}
+
+/** 使用本地 JSON 文件保存统一配置组及当前选择。 */
 export default class SettingsServiceImpl extends Service implements SettingsService {
   private readonly filename: string
-  private readonly values: Map<string, ConfigValue>
+  private readonly values: Map<string, ConfigGroup>
 
   /**
    * 创建空文件或读取已有文件，在文件入口校验数据并注册服务。
@@ -69,38 +91,75 @@ export default class SettingsServiceImpl extends Service implements SettingsServ
     if (!document || typeof document !== 'object' || Array.isArray(document)) {
       throw new Error(`配置文件顶层必须是对象：${this.filename}`)
     }
-    assertConfigValue(document)
-    const entries = Object.entries(document)
-    for (const [name] of entries) {
+    const values = new Map<string, ConfigGroup>()
+    for (const [name, group] of Object.entries(document)) {
       if (!name.trim()) {
-        throw new Error(`配置名称不能为空：${this.filename}`)
+        throw new Error(`配置组名称不能为空：${this.filename}`)
       }
+      assertConfigGroup(group)
+      values.set(name, group)
     }
-    this.values = new Map(entries as [string, ConfigValue][])
+    this.values = values
   }
 
   /**
-   * 从已加载的文件快照读取配置副本。
-   * @param name 配置名。
-   * @returns JSON 配置值；未配置时返回 undefined。
+   * 从已加载的文件快照读取整个配置组的副本。
+   * @param name 配置组名称。
+   * @returns 配置组；未配置时返回 undefined。
    */
-  get(name: string): ConfigValue | undefined {
+  get(name: string): ConfigGroup | undefined {
     const value = this.values.get(name)
     return value === undefined ? undefined : structuredClone(value)
   }
 
   /**
-   * 校验并保存一个配置副本，写盘成功后再更新内存。
-   * @param name 非空配置名。
-   * @param value JSON 配置值，可以包含 URL、模型名、Key 等字段。
+   * 读取通用配置组当前选中的配置内容副本。
+   * @param groupName 配置组名称，例如 llm。
+   * @returns 当前选项的 JSON 正文；配置组不存在时返回 undefined。
+   */
+  getSelectedOption(groupName: string): ConfigValue | undefined {
+    const group = this.get(groupName)
+    return group ? group.profiles[group.active] : undefined
+  }
+
+  /**
+   * 列出配置组中的选项名称和选中状态，不返回配置正文。
+   * @param groupName 配置组名称，例如 llm。
+   * @returns 每项包含 name 和 selected；配置组不存在时抛出错误。
+   */
+  listOptions(groupName: string): OptionInfo[] {
+    const group = this.get(groupName)
+    if (!group) throw new Error(`配置组不存在：${groupName}`)
+    return Object.keys(group.profiles).map(optionName => ({ name: optionName, selected: group.active === optionName }))
+  }
+
+  /**
+   * 选中已保存的配置，保留组内其他选项并持久化。
+   * @param groupName 配置组名称，例如 llm。
+   * @param optionName 已保存的选项名称，例如 thirdparty。
+   * @returns 无返回值；配置组或选项不存在时抛出错误，不验证业务字段。
+   */
+  selectOption(groupName: string, optionName: string): void {
+    const group = this.get(groupName)
+    if (!group) throw new Error(`配置组不存在：${groupName}`)
+    if (!optionName.trim() || !Object.hasOwn(group.profiles, optionName)) {
+      throw new Error(`配置组选项不存在：${groupName}/${optionName}`)
+    }
+    this.set(groupName, { ...group, active: optionName })
+  }
+
+  /**
+   * 校验并整体替换配置组，写盘成功后再更新内存。
+   * @param name 非空配置组名称。
+   * @param group 包含有效 active 和非空 profiles 的完整配置组。
    * @returns 无返回值。
    */
-  set(name: string, value: ConfigValue): void {
+  set(name: string, group: ConfigGroup): void {
     if (!name.trim()) {
-      throw new Error('配置名称不能为空')
+      throw new Error('配置组名称不能为空')
     }
-    assertConfigValue(value)
-    const saved = structuredClone(value)
+    assertConfigGroup(group)
+    const saved = structuredClone(group)
     const next = new Map(this.values)
     next.set(name, saved)
     writeFileSync(this.filename, JSON.stringify(Object.fromEntries(next), null, 2) + '\n', { mode: 0o600 })
@@ -108,8 +167,8 @@ export default class SettingsServiceImpl extends Service implements SettingsServ
   }
 
   /**
-   * 删除一个配置，写盘成功后再更新内存。
-   * @param name 配置名。
+   * 删除整个配置组及全部选项，写盘成功后再更新内存。
+   * @param name 配置组名称。
    * @returns 无返回值。
    */
   unset(name: string): void {

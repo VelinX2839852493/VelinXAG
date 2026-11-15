@@ -1,12 +1,14 @@
 /**
  * 连续读取终端输入并打印流式回复；运行时 Ctrl+C 取消，空闲时 Ctrl+C 退出。
  * 退出时先等待当前任务收尾，再关闭终端和释放应用插件。
+ * /llm 查看已保存的接口配置，/llm 名称 切换并保存当前选择。
  * @author VelinX
- * @date 2026-11-13
+ * @date 2026-11-15
  */
 import boot from 'app-boot'
 import { createInterface } from 'node:readline/promises'
 import { Logger } from '@deepseek-ai/cordis'
+import type {} from 'settings'
 
 const ctx = await boot('cli')
 
@@ -95,6 +97,26 @@ try {
   while (!exiting) {
     const input = await terminal.question('请输入问题：', { signal: questions.signal })
     if (exiting) break
+    const llmCommand = /^\/llm(?:\s+(.+))?$/.exec(input.trim())
+    if (llmCommand) {
+      try {
+        const optionName = llmCommand[1]?.trim()
+        if (optionName) {
+          ctx.settings.selectOption('llm', optionName)
+          console.log(`已切换 LLM 配置：${optionName}`)
+        } else {
+          const options = ctx.settings.listOptions('llm')
+          console.log('已保存的 LLM 配置（* 为当前选择）：')
+          for (const option of options) {
+            console.log(`${option.selected ? '*' : ' '} ${option.name}`)
+          }
+          console.log('使用 /llm 名称 切换配置。')
+        }
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : 'LLM 配置操作失败')
+      }
+      continue
+    }
     lastType = undefined
     // 后续输入始终调用这个实例。
     agent.followup({ role: 'user', content: input })

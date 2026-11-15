@@ -225,6 +225,9 @@ importers:
       app-boot:
         specifier: workspace:*
         version: link:../../package/boot/app-boot
+      settings:
+        specifier: workspace:*
+        version: link:../../package/settings/settings
 
   apps/qq:
     dependencies:
@@ -255,6 +258,9 @@ importers:
       llm:
         specifier: workspace:*
         version: link:../../llm/llm
+      settings:
+        specifier: workspace:*
+        version: link:../../settings/settings
 
   package/attachment/attachment:
     dependencies:
@@ -387,6 +393,9 @@ importers:
       llm:
         specifier: workspace:*
         version: link:../../llm/llm
+      settings:
+        specifier: workspace:*
+        version: link:../../settings/settings
       session-persistence:
         specifier: workspace:*
         version: link:../../session/session-persistence
@@ -423,6 +432,9 @@ importers:
       session:
         specifier: workspace:*
         version: link:../../session/session
+      settings:
+        specifier: workspace:*
+        version: link:../../settings/settings
 
   package/core/log:
     dependencies:
@@ -479,9 +491,6 @@ importers:
       agent-tools:
         specifier: workspace:*
         version: link:../../core/tools
-      settings:
-        specifier: workspace:*
-        version: link:../../settings/settings
 
   package/llm/llm-retry:
     dependencies:

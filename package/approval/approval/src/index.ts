@@ -2,11 +2,12 @@
  * 注册 sandbox/approval 监听器，只在工具申请更宽沙箱权限时调用模型。
  * 普通工具不触发此事件；审批结果写回共享参数，不保存持久授权。
  * @author VelinX
- * @date 2026-11-06
+ * @date 2026-11-15
  */
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from 'agent'
-import type {} from 'llm'
+import { parseLlmConnection } from 'llm'
+import type {} from 'settings'
 
 const REVIEW_POLICY = `你是沙箱权限升级审批器，审核一次具体命令能否脱离 workspace-write 限制执行。
 通过后，该命令将以宿主进程的现有权限在沙箱外执行，没有后续人工确认；这不是授予管理员权限。
@@ -32,6 +33,7 @@ function apply(ctx: Context): void {
    */
   ctx.on('sandbox/approval', async (payload) => {
     try {
+      const connection = parseLlmConnection(ctx.settings.getSelectedOption('llm'))
       const response = await ctx.llm.chat(payload.agent, [
         { role: 'system', content: REVIEW_POLICY },
         {
@@ -49,7 +51,7 @@ function apply(ctx: Context): void {
             },
           }),
         },
-      ], [])
+      ], [], connection)
       const data = await response.json()
       const decision: unknown = JSON.parse(data.choices[0].message.content)
       // 模型输出只在此边界校验一次，不将字符串 true 等错误类型作为授权。
@@ -68,4 +70,4 @@ function apply(ctx: Context): void {
   })
 }
 
-export default { inject: ['llm'], apply: apply }
+export default { inject: ['llm', 'settings'], apply: apply }
