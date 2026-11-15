@@ -1,19 +1,19 @@
 /**
  * 实现 Chat Completions 模型服务，通过 fetch 发送消息并返回 HTTP 响应。
  * 继承 Cordis Service 将实现注册为 ctx.llm，对外暴露 LlmService 接口。
- * 请求配置统一从 ctx.settings 的 llm 分组读取。
+ * 连接参数由调用方传入，本服务不读取配置来源，仅负责请求及流式响应处理。
  * @author VelinX
  * @date 2026-11-15
  */
 import type { ToolDefinition } from 'agent-tools/src/type.ts'
 import type { Agent, StreamDelta } from 'agent'
-import type { LlmService, Message } from './type.ts'
+import type { LlmConnection, LlmService, Message } from './type.ts'
 import { HarnessError } from './error.ts'
 import { Context, Service } from '@deepseek-ai/cordis'
-import type {} from 'settings'
 
-export type { Message } from './type.ts'
+export type { LlmConnection, Message } from './type.ts'
 export { HarnessError } from './error.ts'
+export { parseLlmConnection } from './connection.ts'
 
 declare module '@deepseek-ai/cordis' {
   /** 为 Cordis 上下文补充模型服务接口。 */
@@ -24,8 +24,6 @@ declare module '@deepseek-ai/cordis' {
 
 /** LlmService 的 Chat Completions HTTP 实现。 */
 export default class ChatCompletionsLlmImpl extends Service implements LlmService {
-  static inject = ['settings']
-
   private logger = this.ctx.logger('llm')
   /**
    * 创建模型服务，并注册到当前插件上下文。
@@ -36,46 +34,38 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
   }
 
   /**
-   * 使用 settings 中配置的接口地址、密钥和模型发送非流式请求。
+   * 使用调用方提供的连接配置发送非流式请求。
    * @param messages 按顺序发送给模型的对话消息。
+   * @param connection 调用方已经解析的 URL、模型名和 Key。
    * @returns 未读取正文的 HTTP 响应，非成功 HTTP 状态会抛出错误。
-   * @throws llm 配置缺失或无效，以及网络请求失败时抛出错误。
+   * @throws 请求序列化、网络请求或 HTTP 状态失败时抛出错误。
    */
-  chat(agent: Agent, messages: Message[], tools: ToolDefinition[]): Promise<Response> {
-    return this.request(agent, messages, tools, false)
+  chat(agent: Agent, messages: Message[], tools: ToolDefinition[], connection: LlmConnection): Promise<Response> {
+    return this.request(agent, messages, tools, connection, false)
   }
 
   /**
    * 发送流式请求，逐段推送 agent/stream 事件，结束后返回完整助手消息。
+   * @param connection 调用方已经解析的 URL、模型名和 Key。
    * @returns 拼接完成的正文、思考和工具调用。
    */
-  async chatStream(agent: Agent, messages: Message[], tools: ToolDefinition[]): Promise<Message & { content: string }> {
-    const response = await this.request(agent, messages, tools, true)
+  async chatStream(agent: Agent, messages: Message[], tools: ToolDefinition[], connection: LlmConnection): Promise<Message & { content: string }> {
+    const response = await this.request(agent, messages, tools, connection, true)
     return this.readStream(agent, response)
   }
 
-  /** 根据流式开关发送模型请求，统一处理配置、网络和 HTTP 错误。 */
-  private async request(agent: Agent, messages: Message[], tools: ToolDefinition[], stream: boolean): Promise<Response> {
+  /**
+   * 根据流式开关发送模型请求，统一处理网络和 HTTP 错误。
+   * @param agent 当前 Agent，提供思考强度。
+   * @param messages 本次请求消息。
+   * @param tools 本次请求可用的工具定义。
+   * @param connection 调用方已经解析的连接参数。
+   * @param stream 是否使用流式响应。
+   * @returns 尚未读取正文的 HTTP 响应。
+   */
+  private async request(agent: Agent, messages: Message[], tools: ToolDefinition[], connection: LlmConnection, stream: boolean): Promise<Response> {
     try {
-
-      const config = this.ctx.settings.get('llm')
-      if (!config || typeof config !== 'object' || Array.isArray(config)) {
-        throw new HarnessError(
-          '请在 settings 文件中配置 llm 分组：apiUrl、model、apiKey',
-          'LLM_CONFIG_ERROR',
-        )
-      }
-      const { apiUrl, model, apiKey } = config
-      if (
-        typeof apiUrl !== 'string' || !apiUrl.trim() ||
-        typeof model !== 'string' || !model.trim() ||
-        typeof apiKey !== 'string' || !apiKey.trim()
-      ) {
-        throw new HarnessError(
-          'llm.apiUrl、llm.model、llm.apiKey 必须是非空字符串',
-          'LLM_CONFIG_ERROR',
-        )
-      }
+      const { apiUrl, model, apiKey } = connection
 
       let json
 

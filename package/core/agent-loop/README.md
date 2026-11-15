@@ -13,14 +13,16 @@
 - `create(session, sessionId, agentOptions): Agent` 创建绑定会话的 `ReactLoopAgent`；`agentOptions.think` 指定模型思考强度。
 - `ReactLoopAgent` 实现 `Agent` 接口，维护消息队列、运行状态与模型和工具的循环。
 
-服务依赖 `ctx.llm`、`ctx.systemPrompt` 和 `ctx.agentTools`，需在使用 Agent 前注册对应插件。
+服务依赖 `ctx.llm`、`ctx.settings`、`ctx.systemPrompt` 和 `ctx.agentTools`，需在使用 Agent 前注册对应插件。
+每次尝试模型请求前，从 `settings.getSelectedOption('llm')` 读取当前值，经 `parseLlmConnection` 校验后，作为第四个参数传给 `llm.chatStream()`。
+配置来源在循环外层处理，LLM 服务只接收连接对象，不直接依赖 settings。
 
 ## 执行顺序
 
 1. 调用 `followup(message)` 提交下一轮输入，或调用 `steer(message)` 提交当前轮的补充输入。方法入队后立即返回；Agent 空闲时会启动驱动器。
 2. `wakeDriver()` 保证同一实例只运行一个驱动器；`kick()` 仅顺序调用 `turn()`，不领取消息。
 3. `turn()` 的首步调用 `preStep('next-turn', agent)`，由它领取全部补充消息和一条普通消息；后续步骤使用 `next-step`，只领取补充消息。`preStep()` 统一预处理和保存输入、刷新请求数据，并触发 `agent/pre-step`；返回 `reject` 时结束本轮。
-4. `step(prepared)` 发送一次模型请求，保存完整助手消息，并顺序执行和保存本次工具结果，然后把助手消息返回给 `turn()`。后续每一步都会先领取新到的补充消息。
+4. `step(prepared)` 解析当前连接配置并发送模型请求，保存完整助手消息，并顺序执行和保存本次工具结果，然后把助手消息返回给 `turn()`。后续每一步都会先领取新到的补充消息。
 5. 若回复不含工具调用但还有补充消息，则继续本轮；否则触发 `agent/turn-end` 并返回最后的回复正文。驱动器继续领取下一轮输入，最终恢复 `idle`。
 
 `whenIdle(): Promise<void>` 等待当前驱动器完成，等待期间若驱动器更换则继续等待；它不返回某条消息的回复。模型、工具或插件异常会向外传递，驱动器仍会恢复 `idle`，不会自动重试失败轮次。
@@ -45,7 +47,8 @@ await agent.whenIdle()
 ## 模型请求重试
 
 `step()` 只围绕 `llm.chatStream()` 尝试请求，失败时触发 `agent/request-error`，由独立 `llm-retry` 插件判断是否重试以及等待多久。
-重试使用同一份消息和工具定义，不重新进入 `preStep()`；请求成功后才保存助手消息、顺序执行工具，工具异常不会触发模型重试。
+重试使用同一份消息和工具定义，不重新进入 `preStep()`；每次尝试前重新解析当前连接，保持配置切换从下一次请求生效。请求成功后才保存助手消息、顺序执行工具，工具异常不会触发模型重试。
+配置缺失或字段无效会产生 `LLM_CONFIG_ERROR`，现有重试策略不会重试这种错误。
 默认策略仅重试网络失败和 HTTP 429、502、503、504，最多两次，分别等待 1 秒和 2 秒。流式读取中途失败保持报错。
 取消仍然只在 `preStep()` 检查，重试循环不新增取消检查。
 

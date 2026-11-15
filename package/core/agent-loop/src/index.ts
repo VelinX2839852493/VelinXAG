@@ -1,12 +1,14 @@
 /**
  * 驱动会话队列，按 turn → preStep → step 请求模型并执行工具。
+ * 在每次请求前解析连接配置，并作为显式参数传给 LLM。
  * @author VelinX
- * @date 2026-11-13
+ * @date 2026-11-15
  */
 
 import { Context, Service } from '@deepseek-ai/cordis'
 import type { AgentLoopService, PreparedStep } from './type.ts'
-import type { Message } from 'llm'
+import { parseLlmConnection, type Message } from 'llm'
+import type {} from 'settings'
 import type { Agent, AgentCancelCause, CancelOptions, Inbox, InboxTarget, agentOptions } from "agent"
 import type { SessionService } from 'session'
 
@@ -18,7 +20,7 @@ declare module '@deepseek-ai/cordis' {
 
 /** 创建绑定会话的 Agent，并向 Cordis 注册服务。 */
 export default class AgentLoopServiceImpl extends Service implements AgentLoopService {
-  static inject = ['llm', 'systemPrompt', 'agentTools']
+  static inject = ['llm', 'systemPrompt', 'agentTools', 'settings']
 
   /** 注册 agentLoop 服务。 */
   constructor(ctx: Context) {
@@ -285,7 +287,8 @@ export class ReactLoopAgent implements Agent {
     // 仅模型请求参与重试，成功后才保存消息和执行工具。
     while (true) {
       try {
-        assistant = await this.ctx.llm.chatStream(agent, messages, prepared.assembly.tools)
+        const connection = parseLlmConnection(this.ctx.settings.getSelectedOption('llm'))
+        assistant = await this.ctx.llm.chatStream(agent, messages, prepared.assembly.tools, connection)
         break
       } catch (error) {
         const decision = await this.ctx.serial('agent/request-error', {

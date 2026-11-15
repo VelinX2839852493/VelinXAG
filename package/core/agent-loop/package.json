@@ -13,6 +13,7 @@
   "dependencies": {
     "@deepseek-ai/cordis": "^4.0.5",
     "llm": "workspace:*",
+    "settings": "workspace:*",
     "agent": "workspace:*",
     "agent-tools": "workspace:*",
     "session": "workspace:*"

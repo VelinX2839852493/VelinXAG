@@ -3,13 +3,14 @@
  * 在上下文超过阈值时总结旧历史，同步持久化与内存会话。
  * token 估算委托独立计量服务，当前模块只负责压缩检查和执行。
  * @author VelinX
- * @date 2026-11-14
+ * @date 2026-11-15
  */
 import type { CompactionService } from "./type.ts"
 import { Context, Service } from '@deepseek-ai/cordis'
 import type { Agent } from "agent";
-import type { Message } from "llm";
+import { parseLlmConnection, type Message } from "llm";
 import type {} from 'token-meter'
+import type {} from 'settings'
 
 declare module '@deepseek-ai/cordis' {
     /** 为 Cordis 上下文补充对话编排接口。 */
@@ -20,7 +21,7 @@ declare module '@deepseek-ai/cordis' {
 
 export default class CompactionServiceImpl extends Service implements CompactionService {
 
-    static inject = ['llm', 'sessionPersistence', 'tokenMeter']
+    static inject = ['llm', 'sessionPersistence', 'tokenMeter', 'settings']
 
     constructor(context: Context) {
         super(context, "compaction");
@@ -74,11 +75,12 @@ export default class CompactionServiceImpl extends Service implements Compaction
 
     /**
      * 调用模型，将旧消息总结为摘要字符串。
-     * @param agent 当前 Agent，提供模型配置。
+     * @param agent 当前 Agent，提供会话标识和思考强度。
      * @param messages 需要汇总的旧历史。
      * @returns 模型生成的摘要正文。
      */
     private async summarize(agent: Agent, messages: Message[]): Promise<string> {
+        const connection = parseLlmConnection(this.ctx.settings.getSelectedOption('llm'))
         const response = await this.ctx.llm.chat(agent, [
             {
                 role: 'system',
@@ -88,7 +90,7 @@ export default class CompactionServiceImpl extends Service implements Compaction
                 role: 'user',
                 content: JSON.stringify(messages),
             },
-        ], [])
+        ], [], connection)
 
         const data = await response.json()
 
