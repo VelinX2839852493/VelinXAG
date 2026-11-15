@@ -3,6 +3,11 @@
     - id: log
       name: log
       required: true
+    - id: settings
+      name: settings
+      required: true
+      config:
+        path: ./data/settings/settings.json
     - id: sandbox
       name: sandbox
       required: true

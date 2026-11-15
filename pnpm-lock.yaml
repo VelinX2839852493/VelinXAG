@@ -342,6 +342,9 @@ importers:
       session-persistence:
         specifier: workspace:*
         version: link:../session/session-persistence
+      settings:
+        specifier: workspace:*
+        version: link:../settings/settings
       skill:
         specifier: workspace:*
         version: link:../skill/skill
@@ -447,7 +450,7 @@ importers:
         specifier: workspace:*
         version: link:../../llm/llm
 
-  package/credentials/credentials:
+  package/settings/settings:
     dependencies:
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
@@ -476,6 +479,9 @@ importers:
       agent-tools:
         specifier: workspace:*
         version: link:../../core/tools
+      settings:
+        specifier: workspace:*
+        version: link:../../settings/settings
 
   package/llm/llm-retry:
     dependencies:

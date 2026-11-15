@@ -12,6 +12,8 @@ export interface DesktopPlugin {
     id: string
     name: string
     required:boolean
+    /** 传给插件的初始化参数，例如 settings 文件路径。 */
+    config?: Record<string, unknown>
 }
 
 /** 当前支持的补丁结构，每一层包含一个插件插入列表。 */

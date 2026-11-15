@@ -1,14 +1,16 @@
 /**
  * 实现 Chat Completions 模型服务，通过 fetch 发送消息并返回 HTTP 响应。
  * 继承 Cordis Service 将实现注册为 ctx.llm，对外暴露 LlmService 接口。
+ * 请求配置统一从 ctx.settings 的 llm 分组读取。
  * @author VelinX
- * @date 2026-11-13
+ * @date 2026-11-15
  */
 import type { ToolDefinition } from 'agent-tools/src/type.ts'
 import type { Agent, StreamDelta } from 'agent'
 import type { LlmService, Message } from './type.ts'
 import { HarnessError } from './error.ts'
 import { Context, Service } from '@deepseek-ai/cordis'
+import type {} from 'settings'
 
 export type { Message } from './type.ts'
 export { HarnessError } from './error.ts'
@@ -22,10 +24,7 @@ declare module '@deepseek-ai/cordis' {
 
 /** LlmService 的 Chat Completions HTTP 实现。 */
 export default class ChatCompletionsLlmImpl extends Service implements LlmService {
-
-  private apiKey = process.env.OPENAI_API_KEY
-  private apiUrl = process.env.OPENAI_API_URL
-  private model = process.env.OPENAI_MODEL
+  static inject = ['settings']
 
   private logger = this.ctx.logger('llm')
   /**
@@ -37,10 +36,10 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
   }
 
   /**
-   * 使用环境变量配置的接口地址、密钥和模型发送非流式请求。
+   * 使用 settings 中配置的接口地址、密钥和模型发送非流式请求。
    * @param messages 按顺序发送给模型的对话消息。
    * @returns 未读取正文的 HTTP 响应，非成功 HTTP 状态会抛出错误。
-   * @throws 未配置 OPENAI_API_URL 或网络请求失败时抛出错误。
+   * @throws llm 配置缺失或无效，以及网络请求失败时抛出错误。
    */
   chat(agent: Agent, messages: Message[], tools: ToolDefinition[]): Promise<Response> {
     return this.request(agent, messages, tools, false)
@@ -59,9 +58,21 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
   private async request(agent: Agent, messages: Message[], tools: ToolDefinition[], stream: boolean): Promise<Response> {
     try {
 
-      if (!this.apiUrl) {
+      const config = this.ctx.settings.get('llm')
+      if (!config || typeof config !== 'object' || Array.isArray(config)) {
         throw new HarnessError(
-          'OPENAI_API_URL 还未配置',
+          '请在 settings 文件中配置 llm 分组：apiUrl、model、apiKey',
+          'LLM_CONFIG_ERROR',
+        )
+      }
+      const { apiUrl, model, apiKey } = config
+      if (
+        typeof apiUrl !== 'string' || !apiUrl.trim() ||
+        typeof model !== 'string' || !model.trim() ||
+        typeof apiKey !== 'string' || !apiKey.trim()
+      ) {
+        throw new HarnessError(
+          'llm.apiUrl、llm.model、llm.apiKey 必须是非空字符串',
           'LLM_CONFIG_ERROR',
         )
       }
@@ -73,10 +84,10 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${this.apiKey}`,
+            Authorization: `Bearer ${apiKey}`,
           },
           body: JSON.stringify({
-            model: this.model,
+            model,
             messages,
             tools,
             stream,
@@ -97,7 +108,7 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
         '\n',)
 
       // 原始返回报文
-      const response = await fetch(this.apiUrl, json).catch(cause => {
+      const response = await fetch(apiUrl, json).catch(cause => {
         throw new HarnessError('模型网络请求失败', 'LLM_NETWORK_ERROR', { cause })
       })
 

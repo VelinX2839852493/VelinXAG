@@ -1,7 +1,7 @@
 /**
  * 定义 JSON 配置值、文件位置及读写接口，供同包的文件存储实现使用。
  * @author VelinX
- * @date 2026-11-14
+ * @date 2026-11-15
  */
 
 /** 可以写入 JSON 文件的配置值，支持整组配置及嵌套结构。 */
@@ -20,13 +20,13 @@ export interface Config {
 }
 
 /** 按配置名读取、保存和删除 JSON 配置的统一接口。 */
-export interface CredentialsService {
+export interface SettingsService {
   /**
    * 读取指定配置的副本，避免调用方直接修改内部数据。
    * @param name 配置名，例如 llm。
    * @returns JSON 配置值；未配置时返回 undefined。
    */
-  resolve(name: string): ConfigValue | undefined
+  get(name: string): ConfigValue | undefined
 
   /**
    * 保存配置并写入存储。

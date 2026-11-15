@@ -1,19 +1,19 @@
 /**
- * 挂载时从指定 JSON 文件加载配置，并将实现注册为 ctx.credentials。
+ * 挂载时从指定 JSON 文件加载配置，统一通过 ctx.settings 读写。
  * 文件缺失时创建空存储，保存和删除时同步写盘；不读取环境变量。
  * @author VelinX
- * @date 2026-11-14
+ * @date 2026-11-15
  */
 import { Context, Service } from '@deepseek-ai/cordis'
-import type { Config, ConfigValue, CredentialsService } from './type.ts'
+import type { Config, ConfigValue, SettingsService } from './type.ts'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 
-export type { ConfigValue, CredentialsService } from './type.ts'
+export type { ConfigValue, SettingsService } from './type.ts'
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
-    credentials: CredentialsService
+    settings: SettingsService
   }
 }
 
@@ -41,18 +41,18 @@ function assertConfigValue(value: unknown, parents = new Set<object>()): asserts
 }
 
 /** 使用本地 JSON 文件保存普通配置及密钥。 */
-export default class CredentialsServiceImpl extends Service implements CredentialsService {
+export default class SettingsServiceImpl extends Service implements SettingsService {
   private readonly filename: string
   private readonly values: Map<string, ConfigValue>
 
   /**
    * 创建空文件或读取已有文件，在文件入口校验数据并注册服务。
    * @param ctx Cordis 插件上下文。
-   * @param config 文件位置，默认 data/credentials/credentials.json。
+   * @param config 文件位置，默认 data/settings/settings.json。
    */
   constructor(ctx: Context, config: Config = {}) {
-    super(ctx, 'credentials')
-    this.filename = resolve(config.path ?? 'data/credentials/credentials.json')
+    super(ctx, 'settings')
+    this.filename = resolve(config.path ?? 'data/settings/settings.json')
     if (!existsSync(this.filename)) {
       mkdirSync(dirname(this.filename), { recursive: true })
       writeFileSync(this.filename, '{}\n', { flag: 'wx', mode: 0o600 })
@@ -84,7 +84,7 @@ export default class CredentialsServiceImpl extends Service implements Credentia
    * @param name 配置名。
    * @returns JSON 配置值；未配置时返回 undefined。
    */
-  resolve(name: string): ConfigValue | undefined {
+  get(name: string): ConfigValue | undefined {
     const value = this.values.get(name)
     return value === undefined ? undefined : structuredClone(value)
   }

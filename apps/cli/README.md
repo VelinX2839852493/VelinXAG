@@ -8,6 +8,7 @@
 - PowerShell 保留同步执行方式，命令运行期间 Node.js 不处理按键事件；取消在事件恢复处理后的循环边界生效。
 - 空闲时按 `Ctrl+C` 或关闭输入退出。CLI 等待当前任务结束后释放应用插件。
 
-在仓库根目录执行 `pnpm install`，再执行 `pnpm startTest`。后者会加载根目录 `.env`。
+在仓库根目录执行 `pnpm install`，在 `data/settings/settings.json` 的 `llm` 分组中填写 `apiUrl`、`model` 和 `apiKey`，再执行 `pnpm startTest`。
+settings 文件不存在时首次启动会创建空文件。`.env` 继续用于 SystemPrompt、LOG_LEVEL 等其他环境配置，LLM 统一使用 `ctx.settings`。
 
 依赖 `app-boot` 包，业务调用通过 `ctx.agentLoop` 接口完成。

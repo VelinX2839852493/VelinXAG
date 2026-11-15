@@ -12,6 +12,7 @@
   "type": "module",
   "dependencies": {
     "log": "workspace:*",
+    "settings": "workspace:*",
     "plugin-manager": "workspace:*",
     "session": "workspace:*",
     "session-persistence": "workspace:*",

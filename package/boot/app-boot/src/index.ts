@@ -55,7 +55,7 @@ export default async function boot(appName: string): Promise<Context> {
     const module = await import(pathToFileURL(modulePath).href)
 
     //注册插件
-    await ctx.plugin(module.default)
+    await ctx.plugin(module.default, plugin.config)
     // const module = await import(plugin.name)
     // await ctx.plugin(module.default)
   }

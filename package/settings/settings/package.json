@@ -1,5 +1,5 @@
 {
-  "name": "credentials",
+  "name": "settings",
   "version": "1.0.0",
   "description": "本地 JSON 配置文件插件，支持普通配置与密钥",
   "main": "./src/index.ts",

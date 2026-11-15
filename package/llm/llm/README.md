@@ -11,17 +11,32 @@ Chat Completions HTTP 服务，负责发送消息数组并返回原始响应。
 - `chatStream(agent, messages, tools)` 发送 `stream: true` 请求，在本服务内完成解码、SSE 解析和消息拼接；接收期间推送 `agent/stream` 事件，结束后返回完整 assistant 消息。调用方无需读取 HTTP 正文。
 - 两种接口均在未配置接口地址、网络失败或 HTTP 状态非成功时抛出 `HarnessError`。
 
-## 环境变量
+## settings 配置
 
-| 变量 | 用途 |
+| `llm` 分组字段 | 用途 |
 | --- | --- |
-| `OPENAI_API_URL` | 完整的 Chat Completions 请求地址 |
-| `OPENAI_API_KEY` | 请求使用的 API 密钥 |
-| `OPENAI_MODEL` | 请求使用的模型标识 |
+| `apiUrl` | 完整的 Chat Completions 请求地址 |
+| `apiKey` | 请求使用的 API 密钥 |
+| `model` | 请求使用的模型标识 |
 
-变量在创建服务实例时读取。启动前需加载环境变量，例如从仓库根目录运行 `pnpm startTest`。
+本服务声明 `static inject = ['settings']`，每次请求通过 `ctx.settings.get('llm')` 读取上述字段，不读取环境变量。
+默认填写到 `data/settings/settings.json`，结构示例如下；示例值不会自动写入用户文件：
 
-当前仅检查接口地址是否存在，不会自动重试。流式响应不能使用 `response.json()` 读取；同一响应正文只能消费一次。
+```json
+{
+  "llm": {
+    "apiUrl": "https://example.com/v1/chat/completions",
+    "model": "your-model",
+    "apiKey": "your-api-key"
+  }
+}
+```
+
+配置缺失或字段不是非空字符串时抛出 `LLM_CONFIG_ERROR`，不会发送请求。
+通过 `ctx.settings.set('llm', value)` 修改后，下次请求立即生效；手工编辑文件后重启应用。
+存储路径由 bundle 中 settings 插件的 `config.path` 指定，LLM 的 URL、模型、Key 不放在 YAML 中。
+
+本服务不会自动重试。流式响应不能使用 `response.json()` 读取；同一响应正文只能消费一次。
 
 外层取消由 `agent-loop` 处理；本服务完成当前请求和流式读取，返回后由循环决定是否继续。
 
