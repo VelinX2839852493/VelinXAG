@@ -18,3 +18,7 @@ logs
 # 忽略其他位置的测试文件
 *.test.*
 *.spec.*
+
+# 忽略所有层级的 README，仅保留根目录的 README
+[Rr][Ee][Aa][Dd][Mm][Ee]*
+!/[Rr][Ee][Aa][Dd][Mm][Ee]*

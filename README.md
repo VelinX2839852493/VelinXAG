@@ -12,19 +12,7 @@ pnpm install
 pnpm startTest
 ```
 
-## 进度
 
-### 核心搭建
-agent-loop是核心循环
-
-```ts
-const agent: Agent = {
-  session: session,
-  status: 'idle',
-  think: 'low',
-  sessionId:sessionId 
-}
-```
 
 
 

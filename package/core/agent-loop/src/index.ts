@@ -1,8 +1,9 @@
 /**
  * 驱动会话队列，按 turn → preStep → step 请求模型并执行工具。
  * 在每次请求前解析连接配置，并作为显式参数传给 LLM。
+ * 工具异常反馈给模型，并为同批后续调用保存未执行结果。
  * @author VelinX
- * @date 2026-11-15
+ * @date 2026-11-16
  */
 
 import { Context, Service } from '@deepseek-ai/cordis'
@@ -305,22 +306,77 @@ export class ReactLoopAgent implements Agent {
 
     if (!assistant.tool_calls?.length) return assistant
 
-    // 按模型给出的顺序执行工具，用调用 ID 关联结果。
+    // 首次异常后暂停同批后续调用，仍按原顺序补齐每个调用的结果。
+    let failedCallId: string | undefined
     for (const tool_call of assistant.tool_calls) {
-      const resule = await this.ctx.agentTools.execute(
-        tool_call.function.name,
-        JSON.parse(tool_call.function.arguments),
-        { id: agent.sessionId, agent: agent, callId: tool_call.id }
-      )
+      let content: Message['content']
 
+      // 跳过判断先于参数解析，后续坏参数也不会继续解析或执行。
+      if (failedCallId !== undefined) {
+        content = JSON.stringify({
+          ok: false,
+          code: 'TOOL_NOT_EXECUTED',
+          error: '同批前项调用异常，本调用未执行。请根据已有结果重新安排后续步骤。',
+          failed_call_id: failedCallId,
+        })
+      } else {
+        const result = await this.executeToolCall(tool_call)
+        content = result.content
+        if (result.failed) failedCallId = tool_call.id
+      }
+
+      // 会话保存位于工具异常捕获之外，保存失败仍向调用方传播。
       agent.session.append({
         role: 'tool',
         tool_call_id: tool_call.id,
-        content: resule.content,
+        content,
       })
     }
 
     return assistant
+  }
+
+  /**
+   * 解析并执行单个工具调用，将参数和执行异常转换为模型可见结果。
+   * @param toolCall 模型提供的单次工具调用，包含名称、原始 JSON 参数和调用 ID。
+   * @returns 工具正文及是否捕获异常；正常返回的错误正文仍视为未抛异常，会话写入由调用方负责。
+   */
+  private async executeToolCall(
+    toolCall: NonNullable<Message['tool_calls']>[number],
+  ): Promise<{ content: Message['content']; failed: boolean }> {
+    let args: unknown
+    try {
+      args = JSON.parse(toolCall.function.arguments)
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error)
+      return {
+        failed: true,
+        content: JSON.stringify({
+          ok: false,
+          code: 'TOOL_ARGUMENTS_INVALID_JSON',
+          error: `工具参数不是合法 JSON：${detail}。请修正参数后重新调用。`,
+        }),
+      }
+    }
+
+    try {
+      const result = await this.ctx.agentTools.execute(
+        toolCall.function.name,
+        args,
+        { id: this.sessionId, agent: this, callId: toolCall.id },
+      )
+      return { content: result.content, failed: false }
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error)
+      return {
+        failed: true,
+        content: JSON.stringify({
+          ok: false,
+          code: 'TOOL_EXECUTION_ERROR',
+          error: `${detail}。可能已产生部分操作，先检查当前状态，避免直接重复有副作用的命令。`,
+        }),
+      }
+    }
   }
 
   /**
