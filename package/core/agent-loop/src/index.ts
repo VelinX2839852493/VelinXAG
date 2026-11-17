@@ -2,13 +2,14 @@
  * 驱动会话队列，按 turn → preStep → step 请求模型并执行工具。
  * 在每次请求前解析连接配置，并作为显式参数传给 LLM。
  * 工具异常反馈给模型，并为同批后续调用保存未执行结果。
+ * 不完整的模型回复结束本轮并通知宿主，后续输入仍可继续。
  * @author VelinX
- * @date 2026-11-16
+ * @date 2026-11-17
  */
 
 import { Context, Service } from '@deepseek-ai/cordis'
 import type { AgentLoopService, PreparedStep } from './type.ts'
-import { parseLlmConnection, type Message } from 'llm'
+import { HarnessError, parseLlmConnection, type Message } from 'llm'
 import type {} from 'settings'
 import type { Agent, AgentCancelCause, CancelOptions, Inbox, InboxTarget, agentOptions } from "agent"
 import type { SessionService } from 'session'
@@ -149,7 +150,7 @@ export class ReactLoopAgent implements Agent {
 
   /**
    * 驱动一轮对话，直到没有工具调用和补充输入。
-   * @returns 最终回复正文；本步被拒绝时返回空字符串。
+   * @returns 最终回复正文；本步被拒绝或回复失败已处理时返回空字符串。
    */
   private async turn(): Promise<string> {
     const agent = this
@@ -172,6 +173,7 @@ export class ReactLoopAgent implements Agent {
 
       // step/start 边界：准入通过，开始本步执行。
       const assistant = await this.step(prepared)
+      if (assistant === undefined) return ''
 
       if (!assistant.tool_calls?.length) {
         // 回复期间收到补充输入时，继续当前轮。
@@ -269,9 +271,9 @@ export class ReactLoopAgent implements Agent {
   /**
    * 请求模型，保存助手消息，并执行本次工具调用。
    * @param prepared 本步准备数据。
-   * @returns 完整助手消息，由 turn 判断是否结束本轮。
+   * @returns 完整助手消息；本轮回复失败已处理时返回 undefined，由 turn 结束本轮。
    */
-  private async step(prepared: PreparedStep): Promise<Message & { content: string }> {
+  private async step(prepared: PreparedStep): Promise<(Message & { content: string }) | undefined> {
     const agent = this
 
     const messages: Message[] = [
@@ -297,7 +299,23 @@ export class ReactLoopAgent implements Agent {
           error,
           retry: ++retry,
         })
-        if (decision?.kind !== 'retry') throw error
+        if (decision?.kind === 'retry') continue
+        if (this.abort?.signal.aborted) throw error
+
+        if (error instanceof HarnessError && [
+          'LLM_RESPONSE_INCOMPLETE',
+          'LLM_OUTPUT_TRUNCATED',
+          'LLM_CONTENT_FILTERED',
+          'LLM_RESPONSE_ERROR',
+        ].includes(error.code)) {
+          await this.ctx.serial('agent/turn-error', {
+            sessionId: agent.sessionId,
+            message: error.message,
+          })
+          return undefined
+        }
+
+        throw error
       }
     }
 

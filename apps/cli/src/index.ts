@@ -1,13 +1,15 @@
 /**
  * 连续读取终端输入并打印流式回复；运行时 Ctrl+C 取消，空闲时 Ctrl+C 退出。
  * 退出时先等待当前任务收尾，再关闭终端和释放应用插件。
+ * 通过 Agent 轮次失败事件显示原因，失败后仍可继续提问。
  * /llm 查看已保存的接口配置，/llm 名称 切换并保存当前选择。
  * @author VelinX
- * @date 2026-11-15
+ * @date 2026-11-17
  */
 import boot from 'app-boot'
 import { createInterface } from 'node:readline/promises'
 import { Logger } from '@deepseek-ai/cordis'
+import type {} from 'agent'
 import type {} from 'settings'
 
 const ctx = await boot('cli')
@@ -52,6 +54,12 @@ ctx.on('agent/stream', ({ sessionId, delta }) => {
     }
     process.stdout.write(text)
   }
+})
+
+// 轮次失败由 AgentLoop 处理；CLI 只按当前会话显示原因，不识别底层模型错误。
+ctx.on('agent/turn-error', async ({ sessionId, message }) => {
+  if (sessionId !== agent.sessionId) return
+  console.error('\n本轮回复失败：', message)
 })
 
 const terminal = createInterface({

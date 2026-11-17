@@ -1,7 +1,7 @@
 /**
- * 定义 Agent 消息队列、运行时取消及流式输出接口。
+ * 定义 Agent 消息队列、运行时取消、流式输出及轮次失败通知接口。
  * @author VelinX
- * @date 2026-11-13
+ * @date 2026-11-17
  */
 import type { Message } from "llm";
 import type { SessionService } from "session";
@@ -22,6 +22,12 @@ export interface AgentCancelCause {
 /** 取消默认清空输入，显式保留时等待下一次输入唤醒。 */
 export interface CancelOptions {
   keepInbox?: boolean
+}
+
+/** 本轮失败已经处理；宿主显示原因后仍可提交后续输入。 */
+export interface AgentTurnError {
+  sessionId: string
+  message: string
 }
 
 export interface Agent {

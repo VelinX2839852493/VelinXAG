@@ -2,8 +2,9 @@
  * 实现 Chat Completions 模型服务，通过 fetch 发送消息并返回 HTTP 响应。
  * 继承 Cordis Service 将实现注册为 ctx.llm，对外暴露 LlmService 接口。
  * 连接参数由调用方传入，本服务不读取配置来源，仅负责请求及流式响应处理。
+ * 流式响应按 SSE 事件组装，校验结束原因后才返回完整助手消息。
  * @author VelinX
- * @date 2026-11-15
+ * @date 2026-11-17
  */
 import type { ToolDefinition } from 'agent-tools/src/type.ts'
 import type { Agent, StreamDelta } from 'agent'
@@ -14,6 +15,15 @@ import { Context, Service } from '@deepseek-ai/cordis'
 export type { LlmConnection, Message } from './type.ts'
 export { HarnessError } from './error.ts'
 export { parseLlmConnection } from './connection.ts'
+
+/** 本次流式请求的组装状态，仅在模型适配层使用。 */
+interface StreamState {
+  content: string
+  reasoningContent: string
+  toolCalls: Map<number, NonNullable<Message['tool_calls']>[number]>
+  finishReason: 'stop' | 'tool_calls' | undefined
+  usage: unknown
+}
 
 declare module '@deepseek-ai/cordis' {
   /** 为 Cordis 上下文补充模型服务接口。 */
@@ -133,76 +143,188 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
   }
 
 
-  /** 读取 SSE，推送增量，并拼接成完整助手消息。 */
+  /**
+   * 读取 SSE 并推送增量，完成校验后返回助手消息。
+   * @param agent 当前 Agent，提供流式事件所属会话。
+   * @param response 成功的流式 HTTP 响应。
+   * @returns 完整助手消息；协议或完整性错误抛出 HarnessError。
+   */
   private async readStream(agent: Agent, response: Response): Promise<Message & { content: string }> {
-    let content = ''
-    let usage: unknown
-    let reasoningContent = ''
-    const toolCalls: Message['tool_calls'] = []
+    const state: StreamState = {
+      content: '',
+      reasoningContent: '',
+      toolCalls: new Map(),
+      finishReason: undefined,
+      usage: undefined,
+    }
+
+    for await (const data of this.readSseEvents(response)) {
+      if (data.trim() === '[DONE]') break
+      if (data.trim() === '') continue
+      this.processStreamData(agent, data, state)
+    }
+
+    const assistant = this.completeStream(state)
+    await this.getLog({
+      choices: [{ message: assistant, finish_reason: state.finishReason }],
+      usage: state.usage,
+    })
+    return assistant
+  }
+
+  /**
+   * 解码响应字节，按空行分隔 SSE 事件并合并同一事件的 data 行。
+   * @param response 待读取的流式响应。
+   * @returns 逐事件的 data 文本；读取异常保持原样，提前结束迭代会关闭读取。
+   */
+  private async *readSseEvents(response: Response): AsyncGenerator<string> {
+    if (!response.body) {
+      throw new HarnessError('模型响应没有流式正文', 'LLM_RESPONSE_INCOMPLETE')
+    }
     let pendingText = ''
+    let dataLines: string[] = []
 
-    // 将响应字节解码成文字；中文被拆到不同网络块时也能正常拼接。
-    const textStream = response.body!.pipeThrough(new TextDecoderStream())
-    for await (const text of textStream) {
+    // TextDecoderStream 保留跨网络块的 UTF-8 字节，避免截断中文。
+    for await (const text of response.body.pipeThrough(new TextDecoderStream())) {
       pendingText += text
-
-      // 最后一行可能还没收齐，留到下次；其余完整行现在处理。
-      const lines = pendingText.split('\n')
+      const trailingCr = pendingText.endsWith('\r')
+      const lines = pendingText.split(/\r\n|\r|\n/)
       pendingText = lines.pop()!
+      // 末尾 CR 可能是下一块 CRLF 的前半部分，连同该行一起留到下次。
+      if (trailingCr) pendingText = lines.pop()! + '\r'
 
       for (const line of lines) {
-        if (!line.startsWith('data:')) continue
-        const data = line.slice(5).trim() // 去掉开头的 data:
-        if (data === '[DONE]') continue
-
-        const result: {
-          choices: { delta: StreamDelta }[]
-          usage?: unknown
-        } = JSON.parse(data)
-
-        // 放在判断 delta 之前，用量事件可能没有正文。
-        if (result.usage) {
-          usage = result.usage
+        if (line.startsWith('data:')) {
+          dataLines.push(line.slice(5).replace(/^ /, ''))
+        } else if (line === '' && dataLines.length > 0) {
+          const data = dataLines.join('\n')
+          dataLines = []
+          yield data
         }
-
-        const delta = result.choices[0]?.delta
-        if (!delta) continue
-
-        // 累加这次收到的思考和正文，同时交给调用方显示。
-        reasoningContent += delta.reasoning_content ?? ''
-        content += delta.content ?? ''
-
-        // 同一次工具调用的参数也会分段返回，按 index 找到它并继续拼接。
-        for (const toolDelta of delta.tool_calls ?? []) {
-          let toolCall = toolCalls[toolDelta.index]
-          if (!toolCall) {
-            toolCall = {
-              id: '',
-              type: 'function',
-              function: { name: '', arguments: '' },
-            }
-            toolCalls[toolDelta.index] = toolCall
-          }
-          toolCall.id += toolDelta.id ?? ''
-          toolCall.function.name += toolDelta.function?.name ?? ''
-          toolCall.function.arguments += toolDelta.function?.arguments ?? ''
-        }
-        this.ctx.emit('agent/stream', { sessionId: agent.sessionId, delta })
       }
     }
 
-    // 接收完毕后，组装一条完整的助手消息再保存。
-    const assistant: Message & { content: string } = { role: 'assistant', content }
-    if (reasoningContent) assistant.reasoning_content = reasoningContent
-    if (toolCalls.length > 0) assistant.tool_calls = toolCalls
+    // 兼容 EOF 时末行或事件没有最后一个换行，但仍须通过完成校验。
+    const lastLine = pendingText.replace(/\r$/, '')
+    if (lastLine.startsWith('data:')) dataLines.push(lastLine.slice(5).replace(/^ /, ''))
+    if (dataLines.length > 0) yield dataLines.join('\n')
+  }
 
+  /**
+   * 校验一个 JSON 事件并累加正文、思考、工具调用和结束原因。
+   * @param agent 流式事件所属 Agent。
+   * @param data 单个 SSE 事件的完整 data 文本。
+   * @param state 当前请求的组装状态，原地更新。
+   * @returns 无；只包装协议错误，事件监听器异常继续向外传播。
+   */
+  private processStreamData(agent: Agent, data: string, state: StreamState): void {
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(data)
+    } catch (cause) {
+      throw new HarnessError('模型流式数据不是合法 JSON', 'LLM_RESPONSE_ERROR', { cause })
+    }
+    if (!parsed || typeof parsed !== 'object' || !('choices' in parsed) || !Array.isArray(parsed.choices)) {
+      throw new HarnessError('模型流式数据缺少 choices 数组', 'LLM_RESPONSE_ERROR')
+    }
+    if ('usage' in parsed) state.usage = parsed.usage
+    const choice: unknown = parsed.choices[0]
+    if (choice === undefined) return
+    if (!choice || typeof choice !== 'object' || Array.isArray(choice)) {
+      throw new HarnessError('模型流式 choice 格式无效', 'LLM_RESPONSE_ERROR')
+    }
 
-    // 流式：readStream 已经解析、组装好了，直接交给 getLog。
-    await this.getLog({
-      choices: [{ message: assistant }],
-      usage, // 从流事件中收集的用量。
-    })
+    const alreadyFinished = state.finishReason !== undefined
+    const finishReason = 'finish_reason' in choice ? choice.finish_reason : undefined
+    if (finishReason != null) {
+      if (typeof finishReason !== 'string') {
+        throw new HarnessError('模型结束原因格式无效', 'LLM_RESPONSE_ERROR')
+      }
+      if (alreadyFinished && state.finishReason !== finishReason) {
+        throw new HarnessError('模型返回了矛盾的结束原因', 'LLM_RESPONSE_ERROR')
+      }
+      switch (finishReason) {
+        case 'stop':
+        case 'tool_calls':
+          state.finishReason = finishReason
+          break
+        case 'length':
+          throw new HarnessError('模型输出达到长度上限，本次回复未完成', 'LLM_OUTPUT_TRUNCATED')
+        case 'content_filter':
+          throw new HarnessError('模型输出被内容过滤终止', 'LLM_CONTENT_FILTERED')
+        default:
+          throw new HarnessError(`模型返回了未知的结束原因：${String(finishReason)}`, 'LLM_RESPONSE_ERROR')
+      }
+    }
 
+    const rawDelta = 'delta' in choice ? choice.delta : undefined
+    if (rawDelta == null) return
+    if (typeof rawDelta !== 'object' || Array.isArray(rawDelta)) {
+      throw new HarnessError('模型流式 delta 格式无效', 'LLM_RESPONSE_ERROR')
+    }
+    const delta = rawDelta as StreamDelta
+    if ((delta.content != null && typeof delta.content !== 'string')
+      || (delta.reasoning_content != null && typeof delta.reasoning_content !== 'string')
+      || (delta.tool_calls != null && !Array.isArray(delta.tool_calls))) {
+      throw new HarnessError('模型流式增量字段格式无效', 'LLM_RESPONSE_ERROR')
+    }
+    if (alreadyFinished && (delta.content || delta.reasoning_content || delta.tool_calls?.length)) {
+      throw new HarnessError('模型结束后仍返回内容增量', 'LLM_RESPONSE_ERROR')
+    }
+    state.content += delta.content ?? ''
+    state.reasoningContent += delta.reasoning_content ?? ''
+
+    for (const toolDelta of delta.tool_calls ?? []) {
+      if (!toolDelta || typeof toolDelta !== 'object' || !Number.isSafeInteger(toolDelta.index) || toolDelta.index < 0
+        || (toolDelta.id != null && typeof toolDelta.id !== 'string')
+        || (toolDelta.function != null && (typeof toolDelta.function !== 'object' || Array.isArray(toolDelta.function)))
+        || (toolDelta.function?.name != null && typeof toolDelta.function.name !== 'string')
+        || (toolDelta.function?.arguments != null && typeof toolDelta.function.arguments !== 'string')
+        || ('type' in toolDelta && toolDelta.type !== 'function')) {
+        throw new HarnessError('模型工具调用增量格式无效', 'LLM_RESPONSE_ERROR')
+      }
+      let toolCall = state.toolCalls.get(toolDelta.index)
+      if (!toolCall) {
+        toolCall = { id: '', type: 'function', function: { name: '', arguments: '' } }
+        state.toolCalls.set(toolDelta.index, toolCall)
+      }
+      toolCall.id += toolDelta.id ?? ''
+      toolCall.function.name += toolDelta.function?.name ?? ''
+      toolCall.function.arguments += toolDelta.function?.arguments ?? ''
+    }
+    this.ctx.emit('agent/stream', { sessionId: agent.sessionId, delta })
+  }
+
+  /**
+   * 核对正常结束原因与消息类型，只返回可保存和执行的完整助手消息。
+   * @param state 已接收完毕的流式组装状态。
+   * @returns 完整助手消息；工具参数 JSON 仍由工具执行边界解析。
+   */
+  private completeStream(state: StreamState): Message & { content: string } {
+    if (state.finishReason === undefined) {
+      throw new HarnessError('模型响应缺少正常结束原因，本次回复未完成', 'LLM_RESPONSE_INCOMPLETE')
+    }
+    const calls = [...state.toolCalls.entries()].sort(([left], [right]) => left - right)
+    if (state.finishReason === 'stop') {
+      if (calls.length > 0 || state.content.trim() === '') {
+        throw new HarnessError('模型正常结束但正文为空或仍包含工具调用', 'LLM_RESPONSE_ERROR')
+      }
+    } else {
+      if (calls.length === 0) {
+        throw new HarnessError('模型以工具调用结束但未提供工具调用', 'LLM_RESPONSE_ERROR')
+      }
+      const ids = new Set<string>()
+      for (const [position, [index, call]] of calls.entries()) {
+        if (index !== position || !call.id.trim() || !call.function.name.trim() || ids.has(call.id)) {
+          throw new HarnessError('模型工具调用的索引、ID 或名称不完整', 'LLM_RESPONSE_ERROR')
+        }
+        ids.add(call.id)
+      }
+    }
+
+    const assistant: Message & { content: string } = { role: 'assistant', content: state.content }
+    if (state.reasoningContent) assistant.reasoning_content = state.reasoningContent
+    if (calls.length > 0) assistant.tool_calls = calls.map(([, call]) => call)
     return assistant
   }
 

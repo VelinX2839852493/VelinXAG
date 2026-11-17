@@ -1,10 +1,10 @@
 /**
- * 导出 Agent 与沙箱升级审批参数，并声明 Agent 生命周期事件。
+ * 导出 Agent 与沙箱升级审批参数，并声明增量、轮次失败及生命周期事件。
  * @author VelinX
- * @date 2026-11-13
+ * @date 2026-11-17
  */
 import type { Message } from 'llm'
-import type { Agent, StreamDelta } from "./type.ts"
+import type { Agent, AgentTurnError, StreamDelta } from "./type.ts"
 
 export type * from "./type.ts"
 export type { SandboxApprovalRequest } from './approval.ts'
@@ -40,6 +40,9 @@ declare module '@deepseek-ai/cordis' {
       error: unknown
       retry: number
     }): Promise<void | { kind: 'retry' }>
+
+    /** 本轮失败已处理，通知宿主显示原因；不表示任务成功，后续输入仍可继续。 */
+    'agent/turn-error'(payload: AgentTurnError): Promise<void>
 
     'agent/turn-end'(payload: {
       agent: Agent
