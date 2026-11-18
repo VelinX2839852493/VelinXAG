@@ -10,7 +10,7 @@ export interface TokenMeterService {
     /**
      * 估算消息正文、思考和工具调用占用的文本 token 数。
      * @param messages 包含系统提示和历史的待计量消息。
-     * @returns 按现有字符估算规则计算的 token 数。
+     * @returns 累计 UTF-8 字节数除以 4 向上取整，再加每条消息 4 token。
      */
     measure(messages: readonly Message[]): number
 }

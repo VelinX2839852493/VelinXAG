@@ -1,10 +1,11 @@
 /**
  * 注册 ctx.tokenMeter，集中估算消息中的文本、思考与工具调用长度。
- * 沿用字符数除以 4 再加每条消息 4 token 的规则，不修改输入。
+ * 累计 UTF-8 字节数除以 4 向上取整，再加每条消息 4 token，不修改输入。
  * @author VelinX
- * @date 2026-11-14
+ * @date 2026-11-17
  */
 import { Context, Service } from '@deepseek-ai/cordis'
+import { Buffer } from 'node:buffer'
 import type { Message } from 'llm'
 import type { TokenMeterService } from './type.ts'
 
@@ -27,29 +28,29 @@ export default class TokenMeterServiceImpl extends Service implements TokenMeter
     }
 
     /**
-     * 累加消息中的字符，再统一换算文本 token 数。
+     * 累加消息中的 UTF-8 字节数，再统一除以 4 向上取整。
      * @param messages 待计量的系统提示和历史消息。
      * @returns 估算 token 数；不包含图片和独立工具定义的成本。
      */
     measure(messages: readonly Message[]): number {
-        let characters = 0
+        let bytes = 0
 
         for (const message of messages) {
             if (typeof message.content === 'string') {
-                characters += message.content.length
+                bytes += Buffer.byteLength(message.content, 'utf8')
             } else {
                 for (const part of message.content) {
                     if (part.type === 'text') {
-                        characters += part.text.length
+                        bytes += Buffer.byteLength(part.text, 'utf8')
                     }
                 }
             }
-            characters += message.reasoning_content?.length ?? 0
+            bytes += Buffer.byteLength(message.reasoning_content ?? '', 'utf8')
             if (message.tool_calls?.length) {
-                characters += JSON.stringify(message.tool_calls).length
+                bytes += Buffer.byteLength(JSON.stringify(message.tool_calls), 'utf8')
             }
         }
 
-        return Math.ceil(characters / 4) + messages.length * 4
+        return Math.ceil(bytes / 4) + messages.length * 4
     }
 }
