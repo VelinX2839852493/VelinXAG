@@ -1,13 +1,11 @@
 /**
- * 将 QQ 私聊文字和图片串行交给公共 AgentLoop，按双方 QQ 隔离并恢复会话，再回复发送者。
- * 图片转换为模型使用的 image_url；失败记录日志后继续处理下一条来信。
+ * 将 QQ 私聊文字和图片串行交给应用 API，按双方 QQ 隔离会话，再回复发送者。
+ * 监听会话的最终回复，失败时记录日志并继续处理下一条来信。
  * @author VelinX
  * @date 2026-11-05
  */
-import type { Context } from '@deepseek-ai/cordis'
 import { parseSegments, type SnowLumaEventContext } from '@snowluma/sdk'
-import type { Agent } from 'agent'
-import type { Message } from 'llm'
+import type { AppApi, ChatContent } from 'api'
 
 /** 私聊回调使用的消息字段。 */
 interface PrivateMessage {
@@ -18,12 +16,16 @@ interface PrivateMessage {
     message?: unknown
 }
 
-/** 将文字和图片按原顺序转换为模型输入。 */
+/**
+ * 将文字和图片按原顺序转换为模型输入。
+ * @param event QQ 私聊消息。
+ * @returns 可供聊天会话接收的内容块。
+ */
 function buildContent(event: PrivateMessage) {
     const parts = Array.isArray(event.message)
         ? event.message
         : parseSegments(typeof event.message === 'string' ? event.message : event.raw_message)
-    const content: Message['content'] = []
+    const content: Exclude<ChatContent, string> = []
 
     for (const part of parts) {
         if (part.type === 'text') {
@@ -37,23 +39,28 @@ function buildContent(event: PrivateMessage) {
     return content
 }
 
-/** 处理一条私聊：组装输入、恢复会话、调用模型、发送回复。 */
-async function processMessage(app: Context, event: PrivateMessage, context: SnowLumaEventContext) {
+/**
+ * 打开对应的会话，提交消息并转发本轮最终回复。
+ * @param api 应用公开接口。
+ * @param event 待处理的私聊消息。
+ * @param context 用于向发送者回复的 QQ 事件上下文。
+ * @returns 本条消息处理结束时完成。
+ */
+async function processMessage(api: AppApi, event: PrivateMessage, context: SnowLumaEventContext) {
     const content = buildContent(event)
     const hasContent = content.some(part => part.type === 'image_url' || part.text.trim())
 
     if (hasContent) {
         const sessionId = `qq-private-${event.self_id}-${event.user_id}`
-        let session = app.sessionStore.get(sessionId)
-
-        if (!session) {
-            const history = await app.sessionPersistence.read(sessionId)
-            session = app.sessionStore.create(sessionId)
-            session.restore(history)
+        const session = await api.sessions.open(sessionId, { think: 'low' })
+        let reply = ''
+        const unsubscribe = session.onTurnEnd(text => { reply = text })
+        try {
+            session.send(content)
+            await session.whenIdle()
+        } finally {
+            unsubscribe()
         }
-
-        const agent: Agent = { sessionId, session, status: 'idle', think: 'low' }
-        const reply = await app.agentLoop.chat(agent, content)
 
         if (reply.trim()) {
             await context.reply([{ type: 'text', data: { text: reply } }])
@@ -61,8 +68,12 @@ async function processMessage(app: Context, event: PrivateMessage, context: Snow
     }
 }
 
-/** 创建私聊入口，让收到的消息依次执行。 */
-export function createPrivateChatHandler(app: Context) {
+/**
+ * 创建私聊入口，让收到的消息依次执行。
+ * @param api 应用公开接口。
+ * @returns 可注册给 SnowLuma 的私聊监听器。
+ */
+export function createPrivateChatHandler(api: AppApi) {
     let pending = Promise.resolve()
 
     function handlePrivateMessage(event: PrivateMessage, context: SnowLumaEventContext) {
@@ -70,7 +81,7 @@ export function createPrivateChatHandler(app: Context) {
 
         if (isIncomingMessage) {
             pending = pending
-                .then(() => processMessage(app, event, context))
+                .then(() => processMessage(api, event, context))
                 .catch(error => {
                     console.error(`[QQ 私聊 ${event.user_id}] 处理失败：`, error)
                 })

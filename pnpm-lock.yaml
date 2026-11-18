@@ -219,15 +219,12 @@ importers:
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5
-      agent:
+      api:
         specifier: workspace:*
-        version: link:../../package/core/agent
+        version: link:../../package/api/api
       app-boot:
         specifier: workspace:*
         version: link:../../package/boot/app-boot
-      settings:
-        specifier: workspace:*
-        version: link:../../package/settings/settings
 
   apps/qq:
     dependencies:
@@ -237,15 +234,36 @@ importers:
       '@snowluma/sdk':
         specifier: ^2.1.1
         version: 2.1.1
-      agent:
+      api:
         specifier: workspace:*
-        version: link:../../package/core/agent
+        version: link:../../package/api/api
       app-boot:
         specifier: workspace:*
         version: link:../../package/boot/app-boot
+
+  package/api/api:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      agent:
+        specifier: workspace:*
+        version: link:../../core/agent
+      agent-loop:
+        specifier: workspace:*
+        version: link:../../core/agent-loop
       llm:
         specifier: workspace:*
-        version: link:../../package/llm/llm
+        version: link:../../llm/llm
+      session:
+        specifier: workspace:*
+        version: link:../../session/session
+      session-persistence:
+        specifier: workspace:*
+        version: link:../../session/session-persistence
+      settings:
+        specifier: workspace:*
+        version: link:../../settings/settings
 
   package/approval/approval:
     dependencies:
@@ -315,6 +333,9 @@ importers:
       agent-tools:
         specifier: workspace:*
         version: link:../core/tools
+      api:
+        specifier: workspace:*
+        version: link:../api/api
       approval:
         specifier: workspace:*
         version: link:../approval/approval
@@ -467,6 +488,9 @@ importers:
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5
+      llm:
+        specifier: workspace:*
+        version: link:../../llm/llm
 
   package/fs/tool-fs:
     dependencies:

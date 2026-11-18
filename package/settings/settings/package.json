@@ -4,7 +4,12 @@
   "description": "本地 JSON 配置文件插件，支持普通配置与密钥",
   "main": "./src/index.ts",
   "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./llm": "./src/llm.ts"
+  },
   "dependencies": {
-    "@deepseek-ai/cordis": "^4.0.5"
+    "@deepseek-ai/cordis": "^4.0.5",
+    "llm": "workspace:*"
   }
 }

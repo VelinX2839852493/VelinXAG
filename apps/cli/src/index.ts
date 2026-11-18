@@ -1,7 +1,7 @@
 /**
  * 连续读取终端输入并打印流式回复；运行时 Ctrl+C 取消，空闲时 Ctrl+C 退出。
  * 退出时先等待当前任务收尾，再关闭终端和释放应用插件。
- * 通过 Agent 轮次失败事件显示原因，失败后仍可继续提问。
+ * 通过应用 API 打开会话、显示回复和轮次失败，失败后仍可继续提问。
  * /llm 查看已保存的接口配置，/llm 名称 切换并保存当前选择。
  * @author VelinX
  * @date 2026-11-17
@@ -9,8 +9,7 @@
 import boot from 'app-boot'
 import { createInterface } from 'node:readline/promises'
 import { Logger } from '@deepseek-ai/cordis'
-import type {} from 'agent'
-import type {} from 'settings'
+import type {} from 'api'
 
 const ctx = await boot('cli')
 
@@ -28,23 +27,15 @@ ctx.logger.exporter({
   },
 })
 
-const sessionId = '2'
-const session = ctx.sessionStore.create(sessionId)
-
-// restore 是需要你补充的方法：只恢复内存，不发保存事件。
-session.restore(
-  await ctx.sessionPersistence.read(sessionId)
-)
-
-const agent = ctx.agentLoop.create(session, sessionId,{think:'high'})
+// API 打开会话时只恢复内存历史，不重复写入持久化记录。
+const session = await ctx.api.sessions.open('2', { think: 'high' })
 
 
 
 let lastType: 'reasoning_content' | 'content' | undefined
 
 // 启动时注册一次；收到当前会话的流式事件就输出。
-ctx.on('agent/stream', ({ sessionId, delta }) => {
-  if (sessionId !== agent.sessionId) return
+session.onStream(delta => {
   for (const type of ['reasoning_content', 'content'] as const) {
     const text = delta[type]
     if (!text) continue
@@ -57,8 +48,7 @@ ctx.on('agent/stream', ({ sessionId, delta }) => {
 })
 
 // 轮次失败由 AgentLoop 处理；CLI 只按当前会话显示原因，不识别底层模型错误。
-ctx.on('agent/turn-error', async ({ sessionId, message }) => {
-  if (sessionId !== agent.sessionId) return
+session.onTurnError(message => {
   console.error('\n本轮回复失败：', message)
 })
 
@@ -78,9 +68,9 @@ let reportedError: unknown
  */
 function onInterrupt(): void {
   if (cancelling) return
-  if (agent.status === 'running') {
+  if (session.status === 'running') {
     cancelling = true
-    agent.cancel()
+    session.cancel()
     process.stdout.write('\n正在取消，等待当前调用结束…\n')
     return
   }
@@ -94,7 +84,7 @@ function onInterrupt(): void {
 function onClose(): void {
   exiting = true
   questions.abort()
-  agent.cancel({ kind: 'disposed' })
+  session.cancel({ kind: 'disposed' })
 }
 
 terminal.on('SIGINT', onInterrupt)
@@ -110,10 +100,10 @@ try {
       try {
         const optionName = llmCommand[1]?.trim()
         if (optionName) {
-          ctx.settings.selectOption('llm', optionName)
+          ctx.api.settings.selectLlmProfile(optionName)
           console.log(`已切换 LLM 配置：${optionName}`)
         } else {
-          const options = ctx.settings.listOptions('llm')
+          const options = ctx.api.settings.listLlmProfiles()
           console.log('已保存的 LLM 配置（* 为当前选择）：')
           for (const option of options) {
             console.log(`${option.selected ? '*' : ' '} ${option.name}`)
@@ -127,8 +117,8 @@ try {
     }
     lastType = undefined
     // 后续输入始终调用这个实例。
-    agent.followup({ role: 'user', content: input })
-    await agent.whenIdle()
+    session.send(input)
+    await session.whenIdle()
     process.stdout.write(cancelling ? '\n已取消。\n\n' : '\n\n')
     cancelling = false
   }
@@ -142,10 +132,10 @@ try {
   terminal.off('close', onClose)
   process.off('SIGINT', onInterrupt)
   terminal.close()
-  agent.cancel({ kind: 'disposed' })
+  session.cancel({ kind: 'disposed' })
   // 执行错误可能已在主循环报告；这里只确保释放前已没有运行中的任务。
   try {
-    await agent.whenIdle()
+    await session.whenIdle()
   } catch (error) {
     if (error !== reportedError) console.error('任务收尾失败：', error)
   } finally {

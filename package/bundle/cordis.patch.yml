@@ -74,4 +74,7 @@
     - id: image-tool
       name: tool-image
       required: true
+    - id: app-api
+      name: api
+      required: true
 

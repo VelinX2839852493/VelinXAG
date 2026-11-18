@@ -11,6 +11,7 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "api": "workspace:*",
     "log": "workspace:*",
     "settings": "workspace:*",
     "plugin-manager": "workspace:*",

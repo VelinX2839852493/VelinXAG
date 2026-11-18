@@ -9,8 +9,7 @@
   "dependencies": {
     "@deepseek-ai/cordis": "^4.0.5",
     "@snowluma/sdk": "^2.1.1",
-    "agent": "workspace:*",
-    "app-boot": "workspace:*",
-    "llm": "workspace:*"
+    "api": "workspace:*",
+    "app-boot": "workspace:*"
   }
 }
