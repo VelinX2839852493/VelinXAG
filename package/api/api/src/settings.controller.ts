@@ -1,8 +1,9 @@
 /**
- * 将模型配置操作交给通用设置服务及其模型配置写入模块。
+ * 将模型配置操作交给设置包，将连接测试交给 LLM 包。
  * @author VelinX
  * @date 2026-11-18
  */
+import { parseLlmConnection, testLlmConnection, type LlmConnectionTestResult } from 'llm'
 import type { OptionInfo, SettingsService } from 'settings'
 import { saveLlmProfile, type LlmProfileInput } from 'settings/llm'
 import type { SettingsApi } from './type.ts'
@@ -39,4 +40,13 @@ export default class SettingsController implements SettingsApi {
      * @returns 无返回值；保存失败时抛出设置包返回的错误。
      */
     readonly saveLlmProfile = (name: string, input: LlmProfileInput): void => saveLlmProfile(this.settings, name, input)
+
+    /**
+     * 使用当前模型配置发出连接测试请求。
+     * @returns 本次请求从发出到完整回复的耗时。
+     */
+    readonly testLlmConnection = async (): Promise<LlmConnectionTestResult> => {
+        const connection = parseLlmConnection(this.settings.getSelectedOption('llm'))
+        return testLlmConnection(connection)
+    }
 }

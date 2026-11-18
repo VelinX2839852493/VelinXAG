@@ -16,6 +16,7 @@ export type { ToolDefinition } from 'agent-tools/src/type.ts'
 export type { LlmConnection, Message } from './type.ts'
 export { HarnessError } from './error.ts'
 export { parseLlmConnection } from './connection.ts'
+export { testLlmConnection, type LlmConnectionTestResult } from './test.ts'
 
 /** 本次流式请求的组装状态，仅在模型适配层使用。 */
 interface StreamState {

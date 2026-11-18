@@ -3,8 +3,9 @@
  * 退出时先等待当前任务收尾，再关闭终端和释放应用插件。
  * 通过应用 API 打开会话、显示回复和轮次失败，失败后仍可继续提问。
  * /llm 查看已保存的接口配置，/llm 名称 切换并保存当前选择。
+ * /llm-test 测试当前模型连接并显示请求耗时。
  * @author VelinX
- * @date 2026-11-17
+ * @date 2026-11-18
  */
 import boot from 'app-boot'
 import { createInterface } from 'node:readline/promises'
@@ -95,7 +96,18 @@ try {
   while (!exiting) {
     const input = await terminal.question('请输入问题：', { signal: questions.signal })
     if (exiting) break
-    const llmCommand = /^\/llm(?:\s+(.+))?$/.exec(input.trim())
+    const command = input.trim()
+    if (command === '/llm-test') {
+      try {
+        const { elapsedMs } = await ctx.api.settings.testLlmConnection()
+        console.log(`LLM 连接测试成功，耗时：${elapsedMs} ms`)
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : 'LLM 连接测试失败')
+      }
+      continue
+    }
+
+    const llmCommand = /^\/llm(?:\s+(.+))?$/.exec(command)
     if (llmCommand) {
       try {
         const optionName = llmCommand[1]?.trim()
@@ -109,6 +121,7 @@ try {
             console.log(`${option.selected ? '*' : ' '} ${option.name}`)
           }
           console.log('使用 /llm 名称 切换配置。')
+          console.log('使用 /llm-test 测试当前配置。')
         }
       } catch (error) {
         console.error(error instanceof Error ? error.message : 'LLM 配置操作失败')

@@ -5,10 +5,11 @@
  * @date 2026-11-18
  */
 import type { AgentCancelCause, CancelOptions, agentOptions } from 'agent'
-import type { Message } from 'llm'
+import type { LlmConnectionTestResult, Message } from 'llm'
 import type { OptionInfo } from 'settings'
 import type { LlmProfileInput } from 'settings/llm'
 
+export type { LlmConnectionTestResult } from 'llm'
 export type { LlmProfileInput } from 'settings/llm'
 
 /** 用户提交的文本或文本与图片块。 */
@@ -77,6 +78,12 @@ export interface SettingsApi {
      * @returns 无返回值；校验或持久化失败时抛出错误。
      */
     saveLlmProfile(name: string, input: LlmProfileInput): void
+
+    /**
+     * 发送一句问候来测试当前选中的模型配置。
+     * @returns 本次非流式请求完成的耗时，单位为毫秒。
+     */
+    testLlmConnection(): Promise<LlmConnectionTestResult>
 }
 
 /** 应用宿主可调用的后端操作总表。 */

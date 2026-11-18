@@ -8,7 +8,7 @@ import SessionController from './session.controller.ts'
 import SettingsController from './settings.controller.ts'
 import type { AppApi } from './type.ts'
 
-export type { AppApi, ChatContent, ChatDelta, ChatMessage, ChatSession, LlmProfileInput } from './type.ts'
+export type { AppApi, ChatContent, ChatDelta, ChatMessage, ChatSession, LlmConnectionTestResult, LlmProfileInput } from './type.ts'
 
 declare module '@deepseek-ai/cordis' {
     interface Context {
