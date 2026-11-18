@@ -247,6 +247,7 @@ export class ReactLoopAgent implements Agent {
     const payload = {
       agent,
       memory: agent.session.getHistory().slice(),
+      tools: assembly.tools,
     }
 
     //系统提示词装入

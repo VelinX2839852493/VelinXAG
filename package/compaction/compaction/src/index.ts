@@ -1,14 +1,14 @@
 
 /**
  * 在上下文超过阈值时总结旧历史，同步持久化与内存会话。
- * token 估算委托独立计量服务，当前模块只负责压缩检查和执行。
+ * 在附件展开前将系统提示、历史和本步工具定义交给计量服务。
  * @author VelinX
  * @date 2026-11-15
  */
 import type { CompactionService } from "./type.ts"
 import { Context, Service } from '@deepseek-ai/cordis'
 import type { Agent } from "agent";
-import { parseLlmConnection, type Message } from "llm";
+import { parseLlmConnection, type Message, type ToolDefinition } from "llm";
 import type {} from 'token-meter'
 import type {} from 'settings'
 
@@ -26,23 +26,25 @@ export default class CompactionServiceImpl extends Service implements Compaction
     constructor(context: Context) {
         super(context, "compaction");
 
+        // 先压缩本地历史，再由后续监听器展开保留的附件。
         context.on('agent/pre-step', async (payload) => {
-            payload.memory = await this.compactIfNeeded(payload.agent)
-        })
+            payload.memory = await this.compactIfNeeded(payload.agent, payload.tools)
+        }, { prepend: true })
     }
 
     /**
      * 检查上下文并按需压缩。
      * @param agent 当前 Agent，提供会话及持久化标识。
+     * @param tools 本步发送的工具定义，省略时按无工具处理。
      * @returns 当前可用于模型请求的完整历史或压缩历史。
      */
-    async compactIfNeeded(agent: Agent): Promise<Message[]> {
+    async compactIfNeeded(agent: Agent, tools: readonly ToolDefinition[] = []): Promise<Message[]> {
         const history = agent.session.getHistory()
         const options = [agent.session.requestHeader(), ...history]
-        const estimatedTokens = this.ctx.tokenMeter.measure(options)
+        const estimatedTokens = this.ctx.tokenMeter.measure(options, tools)
 
         console.log('消息条数：', options.length)
-        console.log('估算文本 token 数：', estimatedTokens)
+        console.log('估算输入 token 数：', estimatedTokens)
 
         // 未超过阈值，返回全部历史。
         if (estimatedTokens <= 500000) {

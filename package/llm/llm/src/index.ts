@@ -12,6 +12,7 @@ import type { LlmConnection, LlmService, Message } from './type.ts'
 import { HarnessError } from './error.ts'
 import { Context, Service } from '@deepseek-ai/cordis'
 
+export type { ToolDefinition } from 'agent-tools/src/type.ts'
 export type { LlmConnection, Message } from './type.ts'
 export { HarnessError } from './error.ts'
 export { parseLlmConnection } from './connection.ts'

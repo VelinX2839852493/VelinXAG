@@ -3,7 +3,7 @@
  * @author VelinX
  * @date 2026-11-17
  */
-import type { Message } from 'llm'
+import type { Message, ToolDefinition } from 'llm'
 import type { Agent, AgentTurnError, StreamDelta } from "./type.ts"
 
 export type * from "./type.ts"
@@ -28,6 +28,8 @@ declare module '@deepseek-ai/cordis' {
     'agent/pre-step'(payload: {
       agent: Agent
       memory: Message[]
+      /** 本步发送的工具定义，未由 Agent 循环组装时可省略。 */
+      tools?: readonly ToolDefinition[]
     }): Promise<void | { kind: 'reject' }>
 
     /**
