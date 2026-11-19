@@ -360,6 +360,9 @@ importers:
       log:
         specifier: workspace:*
         version: link:../core/log
+      mcp:
+        specifier: workspace:*
+        version: link:../mcp/mcp
       persona:
         specifier: workspace:*
         version: link:../preset/persona
@@ -533,6 +536,18 @@ importers:
       llm:
         specifier: workspace:*
         version: link:../llm
+
+  package/mcp/mcp:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.30.0
+        version: 1.32.2(zod@4.4.3)
+      agent-tools:
+        specifier: workspace:*
+        version: link:../../core/tools
 
   package/preset/persona: {}
 

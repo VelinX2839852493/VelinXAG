@@ -35,6 +35,7 @@
     "tool-bilibili": "workspace:*",
     "time": "workspace:*",
     "compaction": "workspace:*",
-    "attachment": "workspace:*"
+    "attachment": "workspace:*",
+    "mcp": "workspace:*"
   }
 }

@@ -77,4 +77,7 @@
     - id: app-api
       name: api
       required: true
+    - id: mcp
+      name: mcp
+      required: true
 
