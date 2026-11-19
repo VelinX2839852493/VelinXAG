@@ -1,5 +1,5 @@
 /**
- * 定义应用宿主使用的会话、回复事件、模型和工作区配置接口。
+ * 定义应用宿主使用的会话、回复事件和设置接口。
  * 公开会话操作和消息数据，由 API 实现连接内部 Cordis 服务。
  * @author VelinX
  * @date 2026-11-18
@@ -58,12 +58,18 @@ export interface ChatSession {
 
 /** 应用宿主可调用的会话入口。 */
 export interface SessionApi {
-    /** 按 ID 恢复并打开会话，首次打开时应用指定思考强度。 */
-    open(sessionId: string, options: agentOptions): Promise<ChatSession>
+    /** 按 ID 恢复并打开会话。默认使用设置中的档位，也可在首次打开时显式指定。 */
+    open(sessionId: string, options?: agentOptions): Promise<ChatSession>
 }
 
-/** 应用宿主可调用的模型和工作区配置操作。 */
+/** 应用宿主可调用的模型、思考强度和工作区配置操作。 */
 export interface SettingsApi {
+    /** 返回思考强度选项及其选中状态。 */
+    listThinkOptions(): OptionInfo[]
+
+    /** 选中并保存档位。使用全局设置的会话空闲后，下次提交消息时应用。 */
+    selectThinkOption(name: string): void
+
     /** 返回已保存的模型配置名称和选中状态。 */
     listLlmProfiles(): OptionInfo[]
 

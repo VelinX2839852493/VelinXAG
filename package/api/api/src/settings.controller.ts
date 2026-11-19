@@ -1,5 +1,5 @@
 /**
- * 将模型和工作区配置操作交给设置包，将连接测试交给 LLM 包。
+ * 将模型、思考强度和工作区配置操作交给设置包，将连接测试交给 LLM 包。
  * @author VelinX
  * @date 2026-11-18
  */
@@ -24,7 +24,7 @@ declare module '@deepseek-ai/cordis' {
     }
 }
 
-/** 模型和工作区配置的应用 API 实现。 */
+/** 模型、思考强度和工作区配置的应用 API 实现。 */
 export default class SettingsController implements SettingsApi {
     private readonly settings: SettingsService
 
@@ -35,6 +35,16 @@ export default class SettingsController implements SettingsApi {
     constructor(private readonly ctx: Context) {
         this.settings = ctx.settings
     }
+
+    /** @returns 可选的思考强度及当前选择。 */
+    readonly listThinkOptions = (): OptionInfo[] => this.settings.listOptions('think')
+
+    /**
+     * 切换并保存思考强度。
+     * @param name 已配置的档位名称。
+     * @returns 无返回值；档位不存在或写入失败时抛出错误。
+     */
+    readonly selectThinkOption = (name: string): void => this.settings.selectOption('think', name)
 
     /**
      * 列出已保存的模型配置。

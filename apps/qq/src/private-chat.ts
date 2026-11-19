@@ -52,7 +52,7 @@ async function processMessage(api: AppApi, event: PrivateMessage, context: SnowL
 
     if (hasContent) {
         const sessionId = `qq-private-${event.self_id}-${event.user_id}`
-        const session = await api.sessions.open(sessionId, { think: 'low' })
+        const session = await api.sessions.open(sessionId)
         let reply = ''
         const unsubscribe = session.onTurnEnd(text => { reply = text })
         try {

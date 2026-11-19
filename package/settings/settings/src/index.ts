@@ -1,5 +1,6 @@
 /**
  * 挂载时从指定 JSON 文件加载配置，统一通过 ctx.settings 读写。
+ * 初始化可选的思考强度，为缺少该组的已有文件补齐默认配置。
  * 所有配置组统一为 active/profiles，选项正文支持任意 JSON，变更同步写盘。
  * 从同一包入口导出模型和工作区配置的业务方法与类型。
  * @author VelinX
@@ -20,6 +21,23 @@ export {
   type WorkspaceProfile,
   type WorkspaceProfileInput,
 } from './workspace.ts'
+
+const DEFAULT_THINK = {
+  active: 'low',
+  profiles: { low: 'low', medium: 'medium', high: 'high' },
+} as const
+
+/**
+ * 读取 Agent 使用的思考强度。
+ * @param settings 通用设置服务。
+ * @returns 当前档位，缺少配置组时返回默认档位。
+ */
+export function getThink(settings: SettingsService): keyof typeof DEFAULT_THINK.profiles {
+  const think = settings.getSelectedOption('think')
+  if (think === undefined) return DEFAULT_THINK.active
+  if (think === 'low' || think === 'medium' || think === 'high') return think
+  throw new Error('思考强度必须是 low、medium 或 high')
+}
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
@@ -78,7 +96,7 @@ export default class SettingsServiceImpl extends Service implements SettingsServ
   private readonly values: Map<string, ConfigGroup>
 
   /**
-   * 创建空文件或读取已有文件，在文件入口校验数据并注册服务。
+   * 创建或读取配置文件，校验已保存的配置组并初始化思考强度。
    * @param ctx Cordis 插件上下文。
    * @param config 文件位置，默认 data/settings/settings.json。
    */
@@ -87,7 +105,7 @@ export default class SettingsServiceImpl extends Service implements SettingsServ
     this.filename = resolve(config.path ?? 'data/settings/settings.json')
     if (!existsSync(this.filename)) {
       mkdirSync(dirname(this.filename), { recursive: true })
-      writeFileSync(this.filename, '{}\n', { flag: 'wx', mode: 0o600 })
+      writeFileSync(this.filename, JSON.stringify({ think: DEFAULT_THINK }, null, 2) + '\n', { flag: 'wx', mode: 0o600 })
     }
 
     const content = readFileSync(this.filename, 'utf8')
@@ -110,6 +128,7 @@ export default class SettingsServiceImpl extends Service implements SettingsServ
       values.set(name, group)
     }
     this.values = values
+    if (!values.has('think')) this.set('think', DEFAULT_THINK)
   }
 
   /**

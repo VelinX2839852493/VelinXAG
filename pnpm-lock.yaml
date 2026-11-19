@@ -243,6 +243,9 @@ importers:
 
   package/api/api:
     dependencies:
+      settings:
+        specifier: workspace:*
+        version: link:../../settings/settings
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5
@@ -261,12 +264,12 @@ importers:
       session-persistence:
         specifier: workspace:*
         version: link:../../session/session-persistence
-      settings:
-        specifier: workspace:*
-        version: link:../../settings/settings
 
   package/approval/approval:
     dependencies:
+      settings:
+        specifier: workspace:*
+        version: link:../../settings/settings
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5
@@ -276,9 +279,6 @@ importers:
       llm:
         specifier: workspace:*
         version: link:../../llm/llm
-      settings:
-        specifier: workspace:*
-        version: link:../../settings/settings
 
   package/attachment/attachment:
     dependencies:
@@ -303,6 +303,9 @@ importers:
 
   package/attachment/tool-image:
     dependencies:
+      settings:
+        specifier: workspace:*
+        version: link:../../settings/settings
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5
@@ -327,6 +330,9 @@ importers:
 
   package/bundle:
     dependencies:
+      settings:
+        specifier: workspace:*
+        version: link:../settings/settings
       agent-loop:
         specifier: workspace:*
         version: link:../core/agent-loop
@@ -369,9 +375,6 @@ importers:
       session-persistence:
         specifier: workspace:*
         version: link:../session/session-persistence
-      settings:
-        specifier: workspace:*
-        version: link:../settings/settings
       skill:
         specifier: workspace:*
         version: link:../skill/skill
@@ -405,6 +408,9 @@ importers:
 
   package/compaction/compaction:
     dependencies:
+      settings:
+        specifier: workspace:*
+        version: link:../../settings/settings
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5
@@ -414,9 +420,6 @@ importers:
       llm:
         specifier: workspace:*
         version: link:../../llm/llm
-      settings:
-        specifier: workspace:*
-        version: link:../../settings/settings
       session-persistence:
         specifier: workspace:*
         version: link:../../session/session-persistence
@@ -438,6 +441,9 @@ importers:
 
   package/core/agent-loop:
     dependencies:
+      settings:
+        specifier: workspace:*
+        version: link:../../settings/settings
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5
@@ -453,9 +459,6 @@ importers:
       session:
         specifier: workspace:*
         version: link:../../session/session
-      settings:
-        specifier: workspace:*
-        version: link:../../settings/settings
 
   package/core/log:
     dependencies:
@@ -483,17 +486,11 @@ importers:
         specifier: workspace:*
         version: link:../../llm/llm
 
-  package/settings/settings:
-    dependencies:
-      '@deepseek-ai/cordis':
-        specifier: ^4.0.5
-        version: 4.0.5
-      llm:
-        specifier: workspace:*
-        version: link:../../llm/llm
-
   package/fs/tool-fs:
     dependencies:
+      settings:
+        specifier: workspace:*
+        version: link:../../settings/settings
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5
@@ -578,8 +575,20 @@ importers:
         specifier: workspace:*
         version: link:../../llm/llm
 
+  package/settings/settings:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      llm:
+        specifier: workspace:*
+        version: link:../../llm/llm
+
   package/shell/tool-pwsh:
     dependencies:
+      settings:
+        specifier: workspace:*
+        version: link:../../settings/settings
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5

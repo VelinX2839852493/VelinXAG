@@ -4,6 +4,7 @@
  * 通过应用 API 打开会话，显示回复、耗时和轮次失败，失败后仍可继续提问。
  * /llm 查看已保存的接口配置，/llm 名称 切换并保存当前选择。
  * /llm-test 测试当前模型连接并显示请求耗时。
+ * /think 查看或切换思考强度。
  * /workspace 查看、保存或切换本地工具的工作区。
  * @author VelinX
  * @date 2026-11-18
@@ -30,7 +31,7 @@ ctx.logger.exporter({
 })
 
 // API 打开会话时只恢复内存历史，不重复写入持久化记录。
-const session = await ctx.api.sessions.open('2', { think: 'high' })
+const session = await ctx.api.sessions.open('2')
 
 
 
@@ -104,6 +105,25 @@ try {
     const input = await terminal.question('请输入问题：', { signal: questions.signal })
     if (exiting) break
     const command = input.trim()
+    const thinkCommand = /^\/think(?:\s+(.+))?$/.exec(command)
+    if (thinkCommand) {
+      try {
+        const name = thinkCommand[1]
+        if (name) {
+          ctx.api.settings.selectThinkOption(name)
+          console.log(`已切换思考强度：${name}`)
+        } else {
+          for (const { name, selected } of ctx.api.settings.listThinkOptions()) {
+            console.log(`${selected ? '*' : ' '} ${name}`)
+          }
+          console.log('使用 /think 档位 切换。* 标记当前档位。')
+        }
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : '思考强度设置失败')
+      }
+      continue
+    }
+
     if (command === '/llm-test') {
       try {
         const { elapsedMs } = await ctx.api.settings.testLlmConnection()
