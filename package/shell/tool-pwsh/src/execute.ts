@@ -16,17 +16,18 @@ import type { PwshArgs } from './type.ts'
 /**
  * 注册默认受限、可单次申请升级的 PowerShell 命令工具。
  * @param ctx 提供 agentTools 和 sandbox 服务的插件上下文。
- * @param workspaceRoot 命令工作目录及默认写入边界。
+ * @param workspace 固定目录或读取当前工作区的函数，用作工作目录和默认写入边界。
  * @returns 无返回值；向工具集合注册 pwsh。
  */
-export function applyPwshTool(ctx: Context,workspaceRoot: string): void {
+export function applyPwshTool(ctx: Context, workspace: string | (() => string)): void {
     /**
      * 构造 PowerShell 启动参数，根据本次审批结果选择沙箱并异步执行。
      * @param command 已通过入口校验的 PowerShell 命令。
      * @param approved 本次命令是否已获准在沙箱外执行。
+     * @param workspaceRoot 本次命令开始时使用的工作区。
      * @returns 命令结束后提供退出状态、标准输出、错误输出及进程错误的 Promise。
      */
-    function runCommand(command: string, approved: boolean): Promise<{
+    function runCommand(command: string, approved: boolean, workspaceRoot: string): Promise<{
         status: number | null
         stdout: string
         stderr: string
@@ -78,7 +79,7 @@ export function applyPwshTool(ctx: Context,workspaceRoot: string): void {
             type: 'function',
             function: {
                 name: 'pwsh',
-                description: `执行 Windows PowerShell 命令，返回退出码、标准输出和错误输出。工作目录固定为 ${workspaceRoot}；默认在 workspace-write 沙箱内运行，不需要审批。确认操作需要沙箱外权限时，可用同一条命令加 sandbox_permissions: danger-full-access 和 justification 申请单次升级。只有审批通过才会在沙箱外执行，不要把普通命令错误当作沙箱拒绝，也不要自动重复有副作用的命令。`,
+                description: '在当前工作区执行 Windows PowerShell 命令，返回退出码、标准输出和错误输出。默认在 workspace-write 沙箱内运行，不需要审批。确认操作需要沙箱外权限时，可用同一条命令加 sandbox_permissions: danger-full-access 和 justification 申请单次升级。只有审批通过才会在沙箱外执行，不要把普通命令错误当作沙箱拒绝，也不要自动重复有副作用的命令。',
                 parameters: {
                     type: 'object',
                     properties: {
@@ -112,6 +113,7 @@ export function applyPwshTool(ctx: Context,workspaceRoot: string): void {
                     throw new Error('不支持的 sandbox_permissions')
                 }
 
+                const workspaceRoot = typeof workspace === 'string' ? workspace : workspace()
                 let approved = false
                 if (sandbox_permissions === 'danger-full-access') {
                     if (typeof justification !== 'string' || justification.trim().length === 0) {
@@ -139,7 +141,7 @@ export function applyPwshTool(ctx: Context,workspaceRoot: string): void {
                     approved = true
                 }
 
-                const result = await runCommand(command, approved)
+                const result = await runCommand(command, approved, workspaceRoot)
 
                 return {
                     role: 'tool',

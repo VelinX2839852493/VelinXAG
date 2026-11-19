@@ -1,6 +1,7 @@
 /**
  * 挂载时从指定 JSON 文件加载配置，统一通过 ctx.settings 读写。
  * 所有配置组统一为 active/profiles，选项正文支持任意 JSON，变更同步写盘。
+ * 从同一包入口导出模型和工作区配置的业务方法与类型。
  * @author VelinX
  * @date 2026-11-15
  */
@@ -10,6 +11,15 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 
 export type { ConfigGroup, ConfigValue, OptionInfo, SettingsService } from './type.ts'
+export { saveLlmProfile, type LlmProfileInput } from './llm.ts'
+export {
+  listWorkspaceProfiles,
+  saveWorkspaceProfile,
+  selectWorkspaceProfile,
+  resolveWorkspaceRoot,
+  type WorkspaceProfile,
+  type WorkspaceProfileInput,
+} from './workspace.ts'
 
 declare module '@deepseek-ai/cordis' {
   interface Context {

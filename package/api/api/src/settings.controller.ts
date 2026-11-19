@@ -1,23 +1,39 @@
 /**
- * 将模型配置操作交给设置包，将连接测试交给 LLM 包。
+ * 将模型和工作区配置操作交给设置包，将连接测试交给 LLM 包。
  * @author VelinX
  * @date 2026-11-18
  */
+import type { Context } from '@deepseek-ai/cordis'
 import { parseLlmConnection, testLlmConnection, type LlmConnectionTestResult } from 'llm'
-import type { OptionInfo, SettingsService } from 'settings'
-import { saveLlmProfile, type LlmProfileInput } from 'settings/llm'
+import {
+    listWorkspaceProfiles,
+    saveLlmProfile,
+    saveWorkspaceProfile,
+    selectWorkspaceProfile,
+    type LlmProfileInput,
+    type OptionInfo,
+    type SettingsService,
+    type WorkspaceProfile,
+    type WorkspaceProfileInput,
+} from 'settings'
 import type { SettingsApi } from './type.ts'
 
-/** 模型配置的应用 API 实现。 */
+declare module '@deepseek-ai/cordis' {
+    interface Events {
+        'settings/workspace-change'(workspace: WorkspaceProfile): void
+    }
+}
+
+/** 模型和工作区配置的应用 API 实现。 */
 export default class SettingsController implements SettingsApi {
     private readonly settings: SettingsService
 
     /**
-     * 绑定通用配置存储。
-     * @param settings 当前应用的设置服务。
+     * 绑定通用配置存储及工作区通知。
+     * @param ctx 提供设置服务和事件总线的应用上下文。
      */
-    constructor(settings: SettingsService) {
-        this.settings = settings
+    constructor(private readonly ctx: Context) {
+        this.settings = ctx.settings
     }
 
     /**
@@ -48,5 +64,50 @@ export default class SettingsController implements SettingsApi {
     readonly testLlmConnection = async (): Promise<LlmConnectionTestResult> => {
         const connection = parseLlmConnection(this.settings.getSelectedOption('llm'))
         return testLlmConnection(connection)
+    }
+
+    /** @returns 已保存的工作区及其选中状态。 */
+    readonly listWorkspaceProfiles = (): WorkspaceProfile[] => listWorkspaceProfiles(this.settings)
+
+    /**
+     * 保存工作区，当前选中的配置保存成功后发布通知。
+     * @param name 工作区配置名称。
+     * @param input 要保存的目录。
+     * @returns 已持久化的工作区配置。
+     */
+    readonly saveWorkspaceProfile = (name: string, input: WorkspaceProfileInput): WorkspaceProfile => {
+        const workspace = saveWorkspaceProfile(this.settings, name, input)
+        if (workspace.selected) this.notifyWorkspaceChange(workspace)
+        return workspace
+    }
+
+    /**
+     * 切换已有工作区并发布通知。
+     * @param name 已保存的工作区名称。
+     * @returns 已持久化的当前工作区配置。
+     */
+    readonly selectWorkspaceProfile = (name: string): WorkspaceProfile => {
+        const workspace = selectWorkspaceProfile(this.settings, name)
+        this.notifyWorkspaceChange(workspace)
+        return workspace
+    }
+
+    /**
+     * 订阅当前工作区的更新。
+     * @param listener 接收当前工作区快照的宿主回调。
+     * @returns 取消订阅函数。
+     */
+    readonly onWorkspaceChange = (listener: (workspace: WorkspaceProfile) => void): (() => void) =>
+        this.ctx.on('settings/workspace-change', listener)
+
+    /**
+     * 发布已保存的配置，独立记录监听器错误。
+     * @param workspace 已持久化的当前工作区。
+     * @returns 无返回值。
+     */
+    private notifyWorkspaceChange(workspace: WorkspaceProfile): void {
+        void this.ctx.parallel('settings/workspace-change', { ...workspace }).catch(error => {
+            this.ctx.logger('api').error(error)
+        })
     }
 }

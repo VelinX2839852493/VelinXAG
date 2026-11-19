@@ -12,10 +12,10 @@ import type { WriteArgs } from './type.ts'
 
 /**
  * @param ctx 提供工具注册和沙箱服务的上下文。
- * @param workspaceRoot 文件路径解析和沙箱使用的工作目录。
+ * @param getWorkspaceRoot 读取本次路径解析和沙箱使用的工作目录。
  * @returns 无，向上下文注册 write 工具。
  */
-export function applyWriteTool(ctx: Context, workspaceRoot: string): void {
+export function applyWriteTool(ctx: Context, getWorkspaceRoot: () => string): void {
     
     ctx.agentTools.append({
         definition: {
@@ -41,6 +41,7 @@ export function applyWriteTool(ctx: Context, workspaceRoot: string): void {
             if (typeof file_path !== 'string' || file_path.trim().length === 0) {
                 throw new Error('file_path 必须是非空字符串')
             }
+            const workspaceRoot = getWorkspaceRoot()
             const filePath = resolve(workspaceRoot, file_path)
 
             const argv = ctx.sandbox.confine([

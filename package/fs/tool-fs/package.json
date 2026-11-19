@@ -8,6 +8,7 @@
   "dependencies": {
     "@deepseek-ai/cordis": "^4.0.5",
     "agent-tools": "workspace:*",
-    "sandbox": "workspace:*"
+    "sandbox": "workspace:*",
+    "settings": "workspace:*"
   }
 }

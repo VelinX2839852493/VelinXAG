@@ -1,16 +1,15 @@
 /**
- * 定义应用宿主使用的会话、回复事件和模型配置接口。
+ * 定义应用宿主使用的会话、回复事件、模型和工作区配置接口。
  * 公开会话操作和消息数据，由 API 实现连接内部 Cordis 服务。
  * @author VelinX
  * @date 2026-11-18
  */
 import type { AgentCancelCause, CancelOptions, agentOptions } from 'agent'
 import type { LlmConnectionTestResult, Message } from 'llm'
-import type { OptionInfo } from 'settings'
-import type { LlmProfileInput } from 'settings/llm'
+import type { LlmProfileInput, OptionInfo, WorkspaceProfile, WorkspaceProfileInput } from 'settings'
 
 export type { LlmConnectionTestResult } from 'llm'
-export type { LlmProfileInput } from 'settings/llm'
+export type { LlmProfileInput, WorkspaceProfile, WorkspaceProfileInput } from 'settings'
 
 /** 用户提交的文本或文本与图片块。 */
 export type ChatContent = Message['content']
@@ -63,7 +62,7 @@ export interface SessionApi {
     open(sessionId: string, options: agentOptions): Promise<ChatSession>
 }
 
-/** 应用宿主可调用的模型配置操作。 */
+/** 应用宿主可调用的模型和工作区配置操作。 */
 export interface SettingsApi {
     /** 返回已保存的模型配置名称和选中状态。 */
     listLlmProfiles(): OptionInfo[]
@@ -84,6 +83,31 @@ export interface SettingsApi {
      * @returns 本次非流式请求完成的耗时，单位为毫秒。
      */
     testLlmConnection(): Promise<LlmConnectionTestResult>
+
+    /** 同步返回已保存的工作区名称、绝对目录和选中状态。首次保存前返回空数组。 */
+    listWorkspaceProfiles(): WorkspaceProfile[]
+
+    /**
+     * 新建或更新工作区。第一份配置自动选中，后续保存保留当前选择。
+     * @param name 工作区配置名称。
+     * @param input 已存在的本地目录。
+     * @returns 持久化完成后的配置；校验或写入失败时抛出错误。
+     */
+    saveWorkspaceProfile(name: string, input: WorkspaceProfileInput): WorkspaceProfile
+
+    /**
+     * 选中已有工作区，工具从下一次执行起使用该目录。
+     * @param name 已保存的工作区名称。
+     * @returns 持久化完成后的当前配置；校验或写入失败时抛出错误。
+     */
+    selectWorkspaceProfile(name: string): WorkspaceProfile
+
+    /**
+     * 保存当前工作区或切换选择成功后，通知宿主刷新当前工作区。
+     * @param listener 接收已持久化的当前工作区快照。设置操作会独立完成。
+     * @returns 取消订阅函数。
+     */
+    onWorkspaceChange(listener: (workspace: WorkspaceProfile) => void): () => void
 }
 
 /** 应用宿主可调用的后端操作总表。 */

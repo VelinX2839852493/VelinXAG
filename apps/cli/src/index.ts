@@ -1,9 +1,10 @@
 /**
  * 连续读取终端输入并打印流式回复；运行时 Ctrl+C 取消，空闲时 Ctrl+C 退出。
  * 退出时先等待当前任务收尾，再关闭终端和释放应用插件。
- * 通过应用 API 打开会话、显示回复和轮次失败，失败后仍可继续提问。
+ * 通过应用 API 打开会话，显示回复、耗时和轮次失败，失败后仍可继续提问。
  * /llm 查看已保存的接口配置，/llm 名称 切换并保存当前选择。
  * /llm-test 测试当前模型连接并显示请求耗时。
+ * /workspace 查看、保存或切换本地工具的工作区。
  * @author VelinX
  * @date 2026-11-18
  */
@@ -34,6 +35,7 @@ const session = await ctx.api.sessions.open('2', { think: 'high' })
 
 
 let lastType: 'reasoning_content' | 'content' | undefined
+let replyFinishedAt: number | undefined
 
 // 启动时注册一次；收到当前会话的流式事件就输出。
 session.onStream(delta => {
@@ -51,6 +53,11 @@ session.onStream(delta => {
 // 轮次失败由 AgentLoop 处理；CLI 只按当前会话显示原因，不识别底层模型错误。
 session.onTurnError(message => {
   console.error('\n本轮回复失败：', message)
+})
+
+// 最终回复事件到达时结束计时，终端在当前轮收尾后显示耗时。
+session.onTurnEnd(() => {
+  replyFinishedAt = performance.now()
 })
 
 const terminal = createInterface({
@@ -128,10 +135,44 @@ try {
       }
       continue
     }
+
+    const workspaceCommand = /^\/workspace(?:\s+(.+))?$/.exec(command)
+    if (workspaceCommand) {
+      const action = workspaceCommand[1]
+      const save = /^save\s+(\S+)\s+(.+)$/.exec(action ?? '')
+      const select = /^use\s+(.+)$/.exec(action ?? '')
+      try {
+        if (save?.[1] && save[2]) {
+          const workspace = ctx.api.settings.saveWorkspaceProfile(save[1], { root: save[2] })
+          console.log(`已保存工作区${workspace.selected ? '（当前）' : ''} ${workspace.name}：${workspace.root}`)
+        } else if (select?.[1]) {
+          const workspace = ctx.api.settings.selectWorkspaceProfile(select[1])
+          console.log(`已切换工作区 ${workspace.name}：${workspace.root}`)
+        } else {
+          if (action === undefined) {
+            const workspaces = ctx.api.settings.listWorkspaceProfiles()
+            if (!workspaces.length) console.log('尚未保存工作区。')
+            for (const { selected, name, root } of workspaces) {
+              console.log(`${selected ? '*' : ' '} ${name}：${root}`)
+            }
+          }
+          console.log('使用 /workspace save 名称 路径 保存，/workspace use 名称 切换。* 标记当前工作区。')
+        }
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : '工作区配置操作失败')
+      }
+      continue
+    }
+
     lastType = undefined
+    replyFinishedAt = undefined
     // 后续输入始终调用这个实例。
+    const submittedAt = performance.now()
     session.send(input)
     await session.whenIdle()
+    if (!cancelling && !exiting && replyFinishedAt !== undefined) {
+      process.stdout.write(`\n回复耗时：${Math.round(replyFinishedAt - submittedAt)} ms`)
+    }
     process.stdout.write(cancelling ? '\n已取消。\n\n' : '\n\n')
     cancelling = false
   }

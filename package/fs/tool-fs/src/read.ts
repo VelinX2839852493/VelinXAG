@@ -12,10 +12,10 @@ import type { ReadArgs } from './type.ts'
 
 /**
  * @param ctx 提供工具注册和沙箱服务的上下文。
- * @param workspaceRoot 文件路径解析和沙箱使用的工作目录。
+ * @param getWorkspaceRoot 读取本次路径解析和沙箱使用的工作目录。
  * @returns 无，向上下文注册 read 工具。
  */
-export function applyReadTool(ctx: Context, workspaceRoot: string): void {
+export function applyReadTool(ctx: Context, getWorkspaceRoot: () => string): void {
     ctx.agentTools.append({
         definition: {
             type: 'function',
@@ -45,6 +45,7 @@ export function applyReadTool(ctx: Context, workspaceRoot: string): void {
             if (!Number.isSafeInteger(limit) || limit < 1 || limit > 2000) {
                 throw new Error('limit 必须是 1 到 2000 之间的整数')
             }
+            const workspaceRoot = getWorkspaceRoot()
             const filePath = resolve(workspaceRoot, file_path)
 
             const argv = ctx.sandbox.confine([

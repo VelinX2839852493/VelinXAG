@@ -8,6 +8,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from 'agent-tools'
 import type {} from 'attachment'
 import type {} from 'sandbox'
+import { resolveWorkspaceRoot } from 'settings'
 import { execFileSync } from 'node:child_process'
 import { extname, resolve } from 'node:path'
 
@@ -32,21 +33,16 @@ const IMAGE_MEDIA_TYPES: Record<string, string> = {
 /**
  * 注册本地图片读取工具，复用附件服务的解码、缩放和持久化能力。
  * @param ctx 提供 agentTools、sandbox 和 attachments 的插件上下文。
- * @param config 图片相对路径的工作目录；默认与现有终端工具一致。
+ * @param config 未设置工作区时，图片相对路径使用的目录。
  * @returns 无返回值；向工具集合注册 read_image。
  */
 function apply(ctx: Context, config: Config = {}): void {
-    const workspaceRoot = resolve(config.workspaceRoot ?? String.raw`C:\Users\28398\Desktop\test`)
-    // 等价展开：
-    // let configuredRoot = config.workspaceRoot
-    // if (configuredRoot === undefined) configuredRoot = String.raw`C:\Users\28398\Desktop\test`
-    // const workspaceRoot = resolve(configuredRoot)
     ctx.agentTools.append({
         definition: {
             type: 'function',
             function: {
                 name: 'read_image',
-                description: `读取本地 PNG/JPEG/WebP/GIF 图片并返回图片本身，适用于查看浏览器截图。相对路径以 ${workspaceRoot} 为基准；单张源文件最多 50 MiB，大图由附件服务自动缩放，无需自行计算像素或制作缩略图。`,
+                description: '读取本地 PNG/JPEG/WebP/GIF 图片并返回图片本身，适用于查看浏览器截图。相对路径以当前工作区为基准；单张源文件最多 50 MiB，大图由附件服务自动缩放，无需自行计算像素或制作缩略图。',
                 parameters: {
                     type: 'object',
                     properties: {
@@ -70,6 +66,7 @@ function apply(ctx: Context, config: Config = {}): void {
                 if (typeof filePath !== 'string' || filePath.trim().length === 0) {
                     throw new Error('file_path 必须是非空字符串')
                 }
+                const workspaceRoot = resolveWorkspaceRoot(ctx, config.workspaceRoot)
                 const resolvedPath = resolve(workspaceRoot, filePath)
                 const mediaType = IMAGE_MEDIA_TYPES[extname(resolvedPath).toLowerCase()]
                 if (mediaType === undefined) {
