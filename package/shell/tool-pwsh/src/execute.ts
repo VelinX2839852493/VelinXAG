@@ -79,7 +79,20 @@ export function applyPwshTool(ctx: Context, workspace: string | (() => string)):
             type: 'function',
             function: {
                 name: 'pwsh',
-                description: '在当前工作区执行 Windows PowerShell 命令，返回退出码、标准输出和错误输出。默认在 workspace-write 沙箱内运行，不需要审批。确认操作需要沙箱外权限时，可用同一条命令加 sandbox_permissions: danger-full-access 和 justification 申请单次升级。只有审批通过才会在沙箱外执行，不要把普通命令错误当作沙箱拒绝，也不要自动重复有副作用的命令。',
+                get description() {
+                    let workspaceDescription: string
+                    try {
+                        const workspaceRoot = typeof workspace === 'string' ? workspace : workspace()
+                        workspaceDescription = `当前工作区（命令启动目录）为「${workspaceRoot}」。`
+                    } catch {
+                        workspaceDescription = '当前工作区路径无法解析，请检查工作区配置。'
+                    }
+                    return '执行 Windows PowerShell 命令，返回退出码、标准输出和错误输出。'
+                        + workspaceDescription
+                        + '默认在 workspace-write 沙箱内运行，不需要审批。'
+                        + '确认操作需要沙箱外权限时，可用同一条命令加 sandbox_permissions: danger-full-access 和 justification 申请单次升级。'
+                        + '只有审批通过才会在沙箱外执行，不要把普通命令错误当作沙箱拒绝，也不要自动重复有副作用的命令。'
+                },
                 parameters: {
                     type: 'object',
                     properties: {
