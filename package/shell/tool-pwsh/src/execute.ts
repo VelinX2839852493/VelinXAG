@@ -87,9 +87,10 @@ export function applyPwshTool(ctx: Context, workspace: string | (() => string)):
                     } catch {
                         workspaceDescription = '当前工作区路径无法解析，请检查工作区配置。'
                     }
-                    return '执行 Windows PowerShell 命令，返回退出码、标准输出和错误输出。'
+                    return '在运行 VelinXAG 的 Windows 主机上本地执行 PowerShell 命令，返回退出码、标准输出和错误输出。'
                         + workspaceDescription
-                        + '默认在 workspace-write 沙箱内运行，不需要审批。'
+                        + '默认使用同一台主机上的 workspace-write 沙箱，无需审批。'
+                        + '判断图形窗口是否会出现在用户桌面时，请核对程序的启动模式和进程所在的 Windows 桌面会话。'
                         + '结合 stdout、stderr、error 和退出码判断用户请求是否完成。即使退出码为 0，也要留意输出中报告的异常、回退结果或部分完成。'
                         + '若操作明确需要沙箱外权限，或有具体迹象表明沙箱限制阻止任务完成，使用 sandbox_permissions: danger-full-access 发起单次审批。'
                         + '重试前检查已产生的影响，只申请完成任务所需的操作，并在 justification 中说明权限需求、判断依据和操作范围。'
