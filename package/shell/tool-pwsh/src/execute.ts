@@ -90,8 +90,10 @@ export function applyPwshTool(ctx: Context, workspace: string | (() => string)):
                     return '执行 Windows PowerShell 命令，返回退出码、标准输出和错误输出。'
                         + workspaceDescription
                         + '默认在 workspace-write 沙箱内运行，不需要审批。'
-                        + '确认操作需要沙箱外权限时，可用同一条命令加 sandbox_permissions: danger-full-access 和 justification 申请单次升级。'
-                        + '只有审批通过才会在沙箱外执行，不要把普通命令错误当作沙箱拒绝，也不要自动重复有副作用的命令。'
+                        + '结合 stdout、stderr、error 和退出码判断用户请求是否完成。即使退出码为 0，也要留意输出中报告的异常、回退结果或部分完成。'
+                        + '若操作明确需要沙箱外权限，或有具体迹象表明沙箱限制阻止任务完成，使用 sandbox_permissions: danger-full-access 发起单次审批。'
+                        + '重试前检查已产生的影响，只申请完成任务所需的操作，并在 justification 中说明权限需求、判断依据和操作范围。'
+                        + '普通命令错误按实际原因排查。只有审批通过才会在沙箱外执行。'
                 },
                 parameters: {
                     type: 'object',
