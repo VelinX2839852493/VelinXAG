@@ -75,7 +75,7 @@
       name: tool-image
       required: true
     - id: app-api
-      name: api
+      name: app-api
       required: true
     - id: mcp
       name: mcp

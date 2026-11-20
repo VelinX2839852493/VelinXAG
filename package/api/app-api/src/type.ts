@@ -70,7 +70,7 @@ export interface SettingsApi {
     /** 选中并保存档位。使用全局设置的会话空闲后，下次提交消息时应用。 */
     selectThinkOption(name: string): void
 
-    /** 返回已保存的模型配置名称和选中状态。 */
+    /** 返回已保存的模型配置名称和选中状态，首次保存前返回空列表。 */
     listLlmProfiles(): OptionInfo[]
 
     /** 按名称选中并保存已有模型配置。 */

@@ -8,7 +8,7 @@ import { SnowLumaWebSocketClient } from '@snowluma/sdk'
 import boot from 'app-boot'
 import { createPrivateChatHandler } from './private-chat.ts'
 import { Logger } from '@deepseek-ai/cordis'
-import type {} from 'api'
+import type {} from 'app-api'
 
 const app = await boot('qq')
 

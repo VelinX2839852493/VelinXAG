@@ -11,7 +11,7 @@ import type {} from 'agent-loop'
 import type {} from 'session'
 import type {} from 'session-persistence'
 import { getThink } from 'settings'
-import type { SessionApi, ChatSession, ChatDelta } from './type.ts'
+import type { SessionApi, ChatSession, ChatDelta } from '../type.ts'
 
 /** 会话 API 的控制器实现。 */
 export default class SessionController implements SessionApi {

@@ -5,7 +5,7 @@
  * @date 2026-11-05
  */
 import { parseSegments, type SnowLumaEventContext } from '@snowluma/sdk'
-import type { AppApi, ChatContent } from 'api'
+import type { AppApi, ChatContent } from 'app-api'
 
 /** 私聊回调使用的消息字段。 */
 interface PrivateMessage {

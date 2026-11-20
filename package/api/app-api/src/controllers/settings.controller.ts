@@ -16,7 +16,7 @@ import {
     type WorkspaceProfile,
     type WorkspaceProfileInput,
 } from 'settings'
-import type { SettingsApi } from './type.ts'
+import type { SettingsApi } from '../type.ts'
 
 declare module '@deepseek-ai/cordis' {
     interface Events {
@@ -48,9 +48,10 @@ export default class SettingsController implements SettingsApi {
 
     /**
      * 列出已保存的模型配置。
-     * @returns 配置名称和选中状态。
+     * @returns 配置名称和选中状态。首次保存前返回空列表。
      */
-    readonly listLlmProfiles = (): OptionInfo[] => this.settings.listOptions('llm')
+    readonly listLlmProfiles = (): OptionInfo[] =>
+        this.settings.get('llm') ? this.settings.listOptions('llm') : []
 
     /**
      * 选中并持久化已有模型配置。

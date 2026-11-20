@@ -12,7 +12,7 @@
   "type": "module",
     "dependencies": {
     "@deepseek-ai/cordis": "^4.0.5",
-    "api": "workspace:*",
+    "app-api": "workspace:*",
     "app-boot": "workspace:*"
   }
 }

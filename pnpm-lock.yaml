@@ -219,9 +219,9 @@ importers:
       '@deepseek-ai/cordis':
         specifier: ^4.0.5
         version: 4.0.5
-      api:
+      app-api:
         specifier: workspace:*
-        version: link:../../package/api/api
+        version: link:../../package/api/app-api
       app-boot:
         specifier: workspace:*
         version: link:../../package/boot/app-boot
@@ -234,14 +234,32 @@ importers:
       '@snowluma/sdk':
         specifier: ^2.1.1
         version: 2.1.1
-      api:
+      app-api:
         specifier: workspace:*
-        version: link:../../package/api/api
+        version: link:../../package/api/app-api
       app-boot:
         specifier: workspace:*
         version: link:../../package/boot/app-boot
 
-  package/api/api:
+  apps/web-host:
+    dependencies:
+      api-gateway:
+        specifier: workspace:*
+        version: link:../../package/api/api-gateway
+      app-boot:
+        specifier: workspace:*
+        version: link:../../package/boot/app-boot
+
+  package/api/api-gateway:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      app-api:
+        specifier: workspace:*
+        version: link:../app-api
+
+  package/api/app-api:
     dependencies:
       settings:
         specifier: workspace:*
@@ -339,9 +357,9 @@ importers:
       agent-tools:
         specifier: workspace:*
         version: link:../core/tools
-      api:
+      app-api:
         specifier: workspace:*
-        version: link:../api/api
+        version: link:../api/app-api
       approval:
         specifier: workspace:*
         version: link:../approval/approval

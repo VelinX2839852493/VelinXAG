@@ -12,7 +12,7 @@
 import boot from 'app-boot'
 import { createInterface } from 'node:readline/promises'
 import { Logger } from '@deepseek-ai/cordis'
-import type {} from 'api'
+import type {} from 'app-api'
 
 const ctx = await boot('cli')
 

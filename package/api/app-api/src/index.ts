@@ -4,8 +4,8 @@
  * @date 2026-11-18
  */
 import { Context, Service } from '@deepseek-ai/cordis'
-import SessionController from './session.controller.ts'
-import SettingsController from './settings.controller.ts'
+import SessionController from './controllers/session.controller.ts'
+import SettingsController from './controllers/settings.controller.ts'
 import type { AppApi } from './type.ts'
 
 export type { AppApi, ChatContent, ChatDelta, ChatMessage, ChatSession, LlmConnectionTestResult, LlmProfileInput, WorkspaceProfile, WorkspaceProfileInput } from './type.ts'
