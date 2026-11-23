@@ -417,6 +417,9 @@ importers:
       tool-image:
         specifier: workspace:*
         version: link:../attachment/tool-image
+      tool-prompt:
+        specifier: workspace:*
+        version: link:../preset/tool-prompt
       tool-pwsh:
         specifier: workspace:*
         version: link:../shell/tool-pwsh
@@ -568,6 +571,15 @@ importers:
         version: link:../../core/tools
 
   package/preset/persona: {}
+
+  package/preset/tool-prompt:
+    dependencies:
+      '@deepseek-ai/cordis':
+        specifier: ^4.0.5
+        version: 4.0.5
+      system-prompt:
+        specifier: workspace:*
+        version: link:../../core/system-prompt
 
   package/sandbox/sandbox:
     dependencies:

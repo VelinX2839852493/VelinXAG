@@ -25,6 +25,7 @@
     "agent-loop": "workspace:*",
     "system-prompt": "workspace:*",
     "persona": "workspace:*",
+    "tool-prompt": "workspace:*",
     "agent-tools": "workspace:*",
     "skill": "workspace:*",
     "tool-skill": "workspace:*",

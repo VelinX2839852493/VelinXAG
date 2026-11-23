@@ -41,6 +41,9 @@
     - id: persona-service
       name: persona
       required: true
+    - id: tool-prompt
+      name: tool-prompt
+      required: true
     - id: agent-tools-service
       name: agent-tools
       required: true

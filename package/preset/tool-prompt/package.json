@@ -1,0 +1,12 @@
+{
+  "name": "tool-prompt",
+  "version": "1.0.0",
+  "description": "为 Agent 注册通用工具操作提示词",
+  "main": "./src/index.ts",
+  "type": "module",
+  "license": "ISC",
+  "dependencies": {
+    "@deepseek-ai/cordis": "^4.0.5",
+    "system-prompt": "workspace:*"
+  }
+}
