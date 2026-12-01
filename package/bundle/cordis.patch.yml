@@ -58,7 +58,7 @@
       required: true
     - id: bilibili-tools
       name: tool-bilibili
-      required: true
+      required: false
     - id: powershell-tool
       name: tool-pwsh
       required: true
@@ -82,5 +82,5 @@
       required: true
     - id: mcp
       name: mcp
-      required: true
+      required: false
 

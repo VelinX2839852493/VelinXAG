@@ -6,7 +6,7 @@
  */
 import { Context, Service } from '@deepseek-ai/cordis'
 import fs from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { parse } from 'yaml'
 import type { SkillDefinition, SkillService, SkillSummary } from './type.ts'
 
@@ -18,10 +18,10 @@ declare module '@deepseek-ai/cordis' {
     }
 }
 
-/** 本机技能根目录；后续更换位置时直接修改此常量。 */
-const SKILL_ROOT = String.raw`C:\Users\28398\.codex\skills`
-// 行为说明：String.raw 是 JavaScript 的字符串处理方法，这里让路径中的反斜杠保持原样。
-// 例如路径中的 \n 会保留为反斜杠和字母 n，不会变成换行。
+/** 项目技能根目录；后续更换位置时直接修改此常量。 */
+const SKILL_ROOT = resolve('data/skills')
+// 行为说明：Node.js path 模块的 resolve 将相对路径解析为基于当前工作目录的绝对路径。
+// 例如在项目根目录启动时，'data/skills' 会解析为项目下的 data\skills 文件夹路径。
 
 // 匹配文件开头两个 --- 之间的 YAML 和后面的正文；结果 [1] 是 YAML，[2] 是正文。
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)$/
@@ -49,7 +49,9 @@ export default class SkillServiceImpl extends Service implements SkillService {
         // super 调用父类 Service 的构造函数；传入 Cordis 上下文和服务名 'skills'。
         // 作用是注册 ctx.skills，供其他插件查询；这里不接收它的返回值。
 
-        // 1. 列出技能根目录；withFileTypes 让每一项都能判断是否为文件夹。
+        // 1. 确保技能根目录存在并列出目录项；withFileTypes 让每一项都能判断是否为文件夹。
+        fs.mkdirSync(SKILL_ROOT, { recursive: true })
+        // 行为说明：Node.js fs 模块同步创建目录；recursive: true 表示目录已存在时不报错，父目录缺失时一并创建。
         const entries = fs.readdirSync(SKILL_ROOT, { withFileTypes: true })
         // 行为说明：Node.js fs 模块同步读取指定目录，读取完成后才执行下一行。
         // 参数 SKILL_ROOT 是目录路径；withFileTypes: true 让结果包含每项的类型信息。
