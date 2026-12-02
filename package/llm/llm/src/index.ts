@@ -353,14 +353,21 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
 
 
       const usage = data?.usage
+      const promptTokens = usage?.prompt_tokens
+      const hitTokens = usage?.prompt_cache_hit_tokens ?? usage?.prompt_tokens_details?.cached_tokens
+      const missTokens =
+        usage?.prompt_cache_miss_tokens ??
+        (typeof promptTokens === 'number' && typeof hitTokens === 'number'
+          ? promptTokens - hitTokens
+          : undefined)
+
       this.logger.info('模型缓存统计：', {
-        输入token: usage?.prompt_tokens,
-        命中token: usage?.prompt_cache_hit_tokens,
-        未命中token: usage?.prompt_cache_miss_tokens,
+        输入token: promptTokens,
+        命中token: hitTokens,
+        未命中token: missTokens,
         命中率:
-          typeof usage?.prompt_cache_hit_tokens === 'number' &&
-            usage.prompt_tokens > 0
-            ? `${((usage.prompt_cache_hit_tokens / usage.prompt_tokens) * 100).toFixed(2)}%`
+          typeof hitTokens === 'number' && typeof promptTokens === 'number' && promptTokens > 0
+            ? `${((hitTokens / promptTokens) * 100).toFixed(2)}%`
             : '暂无数据',
       })
     }
