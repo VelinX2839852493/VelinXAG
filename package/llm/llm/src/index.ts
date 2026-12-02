@@ -351,7 +351,7 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
         '\n',
       )
 
-
+      //兼容第三方缓存log
       const usage = data?.usage
       const promptTokens = usage?.prompt_tokens
       const hitTokens = usage?.prompt_cache_hit_tokens ?? usage?.prompt_tokens_details?.cached_tokens
