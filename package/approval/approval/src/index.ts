@@ -34,24 +34,29 @@ function apply(ctx: Context): void {
   ctx.on('sandbox/approval', async (payload) => {
     try {
       const connection = parseLlmConnection(ctx.settings.getSelectedOption('llm'))
-      const response = await ctx.llm.chat(payload.agent, [
-        { role: 'system', content: REVIEW_POLICY },
-        {
-          role: 'user',
-          content: JSON.stringify({
-            history: payload.agent.session.getHistory(),
-            request: {
-              callId: payload.callId,
-              tool: payload.tool,
-              command: payload.command,
-              workspaceRoot: payload.workspaceRoot,
-              currentMode: payload.currentMode,
-              requestedMode: payload.requestedMode,
-              justification: payload.justification,
-            },
-          }),
-        },
-      ], [], connection)
+      const response = await ctx.llm.chat({
+        connection,
+        reasoningEffort: payload.agent.think,
+        tools: [],
+        messages: [
+          { role: 'system', content: REVIEW_POLICY },
+          {
+            role: 'user',
+            content: JSON.stringify({
+              history: payload.agent.session.getHistory(),
+              request: {
+                callId: payload.callId,
+                tool: payload.tool,
+                command: payload.command,
+                workspaceRoot: payload.workspaceRoot,
+                currentMode: payload.currentMode,
+                requestedMode: payload.requestedMode,
+                justification: payload.justification,
+              },
+            }),
+          },
+        ],
+      })
       const data = await response.json()
       const decision: unknown = JSON.parse(data.choices[0].message.content)
       // 模型输出只在此边界校验一次，不将字符串 true 等错误类型作为授权。

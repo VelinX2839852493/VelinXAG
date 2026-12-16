@@ -6,7 +6,7 @@
  */
 import { Context, Service } from '@deepseek-ai/cordis'
 import { Buffer } from 'node:buffer'
-import type { Message, ToolDefinition } from 'llm'
+import type { Message, ToolSchema } from 'llm'
 import type { TokenMeterService } from './type.ts'
 
 export type { TokenMeterService } from './type.ts'
@@ -33,7 +33,7 @@ export default class TokenMeterServiceImpl extends Service implements TokenMeter
      * @param tools 随请求发送的工具定义，省略时按无工具处理。
      * @returns 本次请求的估算输入 token 数。
      */
-    measure(messages: readonly Message[], tools: readonly ToolDefinition[] = []): number {
+    measure(messages: readonly Message[], tools: readonly ToolSchema[] = []): number {
         let bytes = tools.length > 0 ? Buffer.byteLength(JSON.stringify(tools), 'utf8') : 0
         let imageCount = 0
 

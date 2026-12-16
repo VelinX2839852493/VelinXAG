@@ -8,7 +8,7 @@
 import type { CompactionService } from "./type.ts"
 import { Context, Service } from '@deepseek-ai/cordis'
 import type { Agent } from "agent";
-import { parseLlmConnection, type Message, type ToolDefinition } from "llm";
+import { parseLlmConnection, type Message, type ToolSchema } from "llm";
 import type {} from 'token-meter'
 import type {} from 'settings'
 
@@ -38,7 +38,7 @@ export default class CompactionServiceImpl extends Service implements Compaction
      * @param tools 本步发送的工具定义，省略时按无工具处理。
      * @returns 当前可用于模型请求的完整历史或压缩历史。
      */
-    async compactIfNeeded(agent: Agent, tools: readonly ToolDefinition[] = []): Promise<Message[]> {
+    async compactIfNeeded(agent: Agent, tools: readonly ToolSchema[] = []): Promise<Message[]> {
         const history = agent.session.getHistory()
         const options = [agent.session.requestHeader(), ...history]
         const estimatedTokens = this.ctx.tokenMeter.measure(options, tools)
@@ -83,16 +83,21 @@ export default class CompactionServiceImpl extends Service implements Compaction
      */
     private async summarize(agent: Agent, messages: Message[]): Promise<string> {
         const connection = parseLlmConnection(this.ctx.settings.getSelectedOption('llm'))
-        const response = await this.ctx.llm.chat(agent, [
-            {
-                role: 'system',
-                content: '总结以下对话，保留关键事实、用户要求、已完成事项和待办任务，只输出摘要。',
-            },
-            {
-                role: 'user',
-                content: JSON.stringify(messages),
-            },
-        ], [], connection)
+        const response = await this.ctx.llm.chat({
+          connection,
+          reasoningEffort: agent.think,
+          tools: [],
+          messages: [
+              {
+                  role: 'system',
+                  content: '总结以下对话，保留关键事实、用户要求、已完成事项和待办任务，只输出摘要。',
+              },
+              {
+                  role: 'user',
+                  content: JSON.stringify(messages),
+              },
+          ],
+        })
 
         const data = await response.json()
 

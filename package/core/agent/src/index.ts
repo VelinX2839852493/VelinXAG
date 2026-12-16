@@ -3,8 +3,8 @@
  * @author VelinX
  * @date 2026-11-17
  */
-import type { Message, ToolDefinition } from 'llm'
-import type { Agent, AgentTurnError, StreamDelta } from "./type.ts"
+import type { Message, StreamDelta, ToolSchema } from 'llm'
+import type { Agent, AgentTurnError } from "./type.ts"
 
 export type * from "./type.ts"
 export type { SandboxApprovalRequest } from './approval.ts'
@@ -29,7 +29,7 @@ declare module '@deepseek-ai/cordis' {
       agent: Agent
       memory: Message[]
       /** 本步发送的工具定义，未由 Agent 循环组装时可省略。 */
-      tools?: readonly ToolDefinition[]
+      tools?: readonly ToolSchema[]
     }): Promise<void | { kind: 'reject' }>
 
     /**

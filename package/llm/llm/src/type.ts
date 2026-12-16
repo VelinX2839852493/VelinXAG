@@ -5,9 +5,6 @@
  * @date 2026-11-15
  */
 
-import type { ToolDefinition } from "agent-tools/src/type.ts";
-import type { Agent } from "agent/src/type.ts";
-
 /** 一条对话消息，包含发送角色和文本内容。 */
 export interface Message {
   role: 'system' | 'user' | 'assistant' | 'tool'
@@ -45,22 +42,44 @@ export interface LlmConnection {
   apiKey: string
 }
 
-/** 模型调用接口，由具体 LLM 服务实现。 */
-export interface LlmService {
-  /**
-   * 发送对话消息并等待模型接口响应。
-   * @param messages 按对话顺序排列的消息数组。
-   * @param connection 调用方已经解析的 URL、模型名和 Key。
-   * @returns 尚未读取正文的 HTTP 响应，调用方负责读取并处理状态码。
-   */
-  chat(agent: Agent, messages: Message[], tools: ToolDefinition[], connection: LlmConnection): Promise<Response>
-
-  /**
-   * 发送流式对话请求，通过 agent/stream 事件推送增量。
-   * @param connection 调用方已经解析的 URL、模型名和 Key。
-   * @returns 流接收结束后组装完成的助手消息，正文为字符串。
-   */
-  chatStream(agent: Agent, messages: Message[], tools: ToolDefinition[], connection: LlmConnection): Promise<Message & { content: string }>
+/** 发送给模型的工具描述，不包含本地执行函数。 */
+export interface ToolSchema {
+  type: 'function'
+  function: {
+    name: string
+    description: string
+    parameters: Record<string, unknown>
+  }
 }
 
+/** Chat Completions 流返回的单次增量，工具参数可能分多次到达。 */
+export interface StreamDelta {
+  content?: string
+  reasoning_content?: string
+  tool_calls?: {
+    index: number
+    id?: string
+    function?: { name?: string; arguments?: string }
+  }[]
+}
 
+export type ReasoningEffort = 'low' | 'medium' | 'high'
+
+/** 单次生成参数，与宿主和会话无关。 */
+export interface GenerateOptions {
+  messages: Message[]
+  tools?: ToolSchema[]
+  connection: LlmConnection
+  reasoningEffort?: ReasoningEffort
+}
+
+export interface StreamOptions extends GenerateOptions {
+  /** 每个经过校验的增量到达时同步通知调用方。 */
+  onDelta?: (delta: StreamDelta) => void
+}
+
+export interface LlmService {
+  chat(options: GenerateOptions): Promise<Response>
+  /** 通过完整性校验后返回组装好的助手消息。 */
+  chatStream(options: StreamOptions): Promise<Message & { content: string }>
+}

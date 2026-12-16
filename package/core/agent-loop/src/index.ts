@@ -46,7 +46,7 @@ export class ReactLoopAgent implements Agent {
   session: SessionService
   sessionId: string
   status: 'idle' | 'running' = 'idle'
-  think: 'low' | 'medium' | 'high' = 'low'
+  think: Agent['think'] = 'low'
 
   /** 普通输入留给下一轮，补充输入在当前轮的下一步消费。 */
   inbox: Inbox = {
@@ -292,7 +292,13 @@ export class ReactLoopAgent implements Agent {
     while (true) {
       try {
         const connection = parseLlmConnection(this.ctx.settings.getSelectedOption('llm'))
-        assistant = await this.ctx.llm.chatStream(agent, messages, prepared.assembly.tools, connection)
+        assistant = await this.ctx.llm.chatStream({
+          messages,
+          tools: prepared.assembly.tools,
+          connection,
+          reasoningEffort: agent.think,
+          onDelta: delta => this.ctx.emit('agent/stream', { sessionId: agent.sessionId, delta }),
+        })
         break
       } catch (error) {
         const decision = await this.ctx.serial('agent/request-error', {

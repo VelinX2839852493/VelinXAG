@@ -3,7 +3,7 @@
  * @author VelinX
  * @date 2026-11-14
  */
-import type { Message, ToolDefinition } from 'llm'
+import type { Message, ToolSchema } from 'llm'
 
 /** 只负责计量，不决定何时压缩或修改会话。 */
 export interface TokenMeterService {
@@ -13,5 +13,5 @@ export interface TokenMeterService {
      * @param tools 随请求发送的工具定义，可以省略。
      * @returns 请求的估算输入 token 数。
      */
-    measure(messages: readonly Message[], tools?: readonly ToolDefinition[]): number
+    measure(messages: readonly Message[], tools?: readonly ToolSchema[]): number
 }

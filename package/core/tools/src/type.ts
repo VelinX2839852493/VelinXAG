@@ -3,19 +3,8 @@
  * @author VelinX
  * @date 2026-11-06
  */
-import type { Message } from "llm"
+import type { Message, ToolSchema } from "llm"
 import type { Agent } from 'agent'
-
-//单个工具定义
-export interface ToolDefinition {
-    type: 'function'
-    function: {
-        name: string
-        description: string
-        parameters: Record<string, unknown>
-    }
-}
-
 
 /** 框架提供的工具执行上下文，不参与模型参数。 */
 export interface ToolRunContext {
@@ -29,7 +18,7 @@ export interface ToolRunContext {
 
 /** 一个完整工具：模型说明和本地执行函数。 */
 export interface AgentTool {
-    definition: ToolDefinition
+    definition: ToolSchema
 
     /**
      * 执行工具。
@@ -46,7 +35,7 @@ export interface agentToolService {
     append(tool: AgentTool): void
 
     /** 返回发给模型的工具定义，不包含执行函数。 */
-    assemble(): ToolDefinition[]
+    assemble(): ToolSchema[]
 
     /** 按名字执行工具，并传递执行上下文；直接调用时默认使用空上下文。 */
     execute(name: string, args: unknown, exec?: ToolRunContext): Promise<Message>

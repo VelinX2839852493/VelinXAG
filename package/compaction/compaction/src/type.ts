@@ -4,7 +4,7 @@
  * @date 2026-11-13
  */
 import type{Agent} from "agent"
-import type { Message, ToolDefinition } from "llm";
+import type { Message, ToolSchema } from "llm";
 
 
 export interface CompactionService {
@@ -14,5 +14,5 @@ export interface CompactionService {
      * @param tools 本次请求的工具定义，可以省略。
      * @returns 用于本次模型请求的会话历史。
      */
-    compactIfNeeded(agent: Agent, tools?: readonly ToolDefinition[]): Promise<Message[]>;
+    compactIfNeeded(agent: Agent, tools?: readonly ToolSchema[]): Promise<Message[]>;
 }

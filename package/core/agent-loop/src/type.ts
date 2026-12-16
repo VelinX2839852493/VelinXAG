@@ -5,9 +5,8 @@
  * @date 2026-11-12
  */
 
-import type { Message } from 'llm'
+import type { Message, ToolSchema } from 'llm'
 import type{Agent,agentOptions} from "agent"
-import type { ToolDefinition } from 'agent-tools'
 import type { SessionService } from 'session'
 
 /** 系统提示与工具服务在每次模型请求前组装的数据。 */
@@ -17,7 +16,7 @@ export interface PromptAssembly{
   /** 动态上下文片段，由会话服务比较快照并将变化追加到历史。 */
   context: string[]
   /** 供模型选择的工具定义，不包含本地执行函数。 */
-  tools:ToolDefinition[]
+  tools: ToolSchema[]
 }
 
 /** preStep 的返回值：静态请求配置与本步实际使用的历史。 */

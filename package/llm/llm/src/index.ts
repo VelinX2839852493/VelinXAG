@@ -6,14 +6,11 @@
  * @author VelinX
  * @date 2026-11-17
  */
-import type { ToolDefinition } from 'agent-tools/src/type.ts'
-import type { Agent, StreamDelta } from 'agent'
-import type { LlmConnection, LlmService, Message } from './type.ts'
+import type { GenerateOptions, LlmService, Message, StreamDelta, StreamOptions } from './type.ts'
 import { HarnessError } from './error.ts'
 import { Context, Service } from '@deepseek-ai/cordis'
 
-export type { ToolDefinition } from 'agent-tools/src/type.ts'
-export type { LlmConnection, Message } from './type.ts'
+export type * from './type.ts'
 export { HarnessError } from './error.ts'
 export { parseLlmConnection } from './connection.ts'
 export { testLlmConnection, type LlmConnectionTestResult } from './test.ts'
@@ -45,37 +42,17 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
     super(ctx, 'llm')
   }
 
-  /**
-   * 使用调用方提供的连接配置发送非流式请求。
-   * @param messages 按顺序发送给模型的对话消息。
-   * @param connection 调用方已经解析的 URL、模型名和 Key。
-   * @returns 未读取正文的 HTTP 响应，非成功 HTTP 状态会抛出错误。
-   * @throws 请求序列化、网络请求或 HTTP 状态失败时抛出错误。
-   */
-  chat(agent: Agent, messages: Message[], tools: ToolDefinition[], connection: LlmConnection): Promise<Response> {
-    return this.request(agent, messages, tools, connection, false)
+  chat(options: GenerateOptions): Promise<Response> {
+    return this.request(options, false)
   }
 
-  /**
-   * 发送流式请求，逐段推送 agent/stream 事件，结束后返回完整助手消息。
-   * @param connection 调用方已经解析的 URL、模型名和 Key。
-   * @returns 拼接完成的正文、思考和工具调用。
-   */
-  async chatStream(agent: Agent, messages: Message[], tools: ToolDefinition[], connection: LlmConnection): Promise<Message & { content: string }> {
-    const response = await this.request(agent, messages, tools, connection, true)
-    return this.readStream(agent, response)
+  async chatStream(options: StreamOptions): Promise<Message & { content: string }> {
+    const response = await this.request(options, true)
+    return this.readStream(response, options.onDelta)
   }
 
-  /**
-   * 根据流式开关发送模型请求，统一处理网络和 HTTP 错误。
-   * @param agent 当前 Agent，提供思考强度。
-   * @param messages 本次请求消息。
-   * @param tools 本次请求可用的工具定义。
-   * @param connection 调用方已经解析的连接参数。
-   * @param stream 是否使用流式响应。
-   * @returns 尚未读取正文的 HTTP 响应。
-   */
-  private async request(agent: Agent, messages: Message[], tools: ToolDefinition[], connection: LlmConnection, stream: boolean): Promise<Response> {
+  private async request(options: GenerateOptions, stream: boolean): Promise<Response> {
+    const { connection, messages, tools, reasoningEffort } = options
     try {
       const { apiUrl, model, apiKey } = connection
 
@@ -93,7 +70,7 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
             messages,
             tools,
             stream,
-            reasoning_effort: agent.think,
+            reasoning_effort: reasoningEffort,
           }),
         }
       } catch (cause) {
@@ -147,11 +124,10 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
 
   /**
    * 读取 SSE 并推送增量，完成校验后返回助手消息。
-   * @param agent 当前 Agent，提供流式事件所属会话。
    * @param response 成功的流式 HTTP 响应。
    * @returns 完整助手消息；协议或完整性错误抛出 HarnessError。
    */
-  private async readStream(agent: Agent, response: Response): Promise<Message & { content: string }> {
+  private async readStream(response: Response, onDelta: StreamOptions['onDelta']): Promise<Message & { content: string }> {
     const state: StreamState = {
       content: '',
       reasoningContent: '',
@@ -163,7 +139,12 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
     for await (const data of this.readSseEvents(response)) {
       if (data.trim() === '[DONE]') break
       if (data.trim() === '') continue
-      this.processStreamData(agent, data, state)
+      const delta = this.processStreamData(data, state)
+      if (delta) onDelta?.(delta)
+        // 等效于
+      // if (onDelta !== undefined && onDelta !== null) {
+      //   onDelta(delta)
+      // }
     }
 
     const assistant = this.completeStream(state)
@@ -214,12 +195,11 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
 
   /**
    * 校验一个 JSON 事件并累加正文、思考、工具调用和结束原因。
-   * @param agent 流式事件所属 Agent。
    * @param data 单个 SSE 事件的完整 data 文本。
    * @param state 当前请求的组装状态，原地更新。
-   * @returns 无；只包装协议错误，事件监听器异常继续向外传播。
+   * @returns 本次增量；没有增量时返回 undefined。
    */
-  private processStreamData(agent: Agent, data: string, state: StreamState): void {
+  private processStreamData(data: string, state: StreamState): StreamDelta | undefined {
     let parsed: unknown
     try {
       parsed = JSON.parse(data)
@@ -294,7 +274,7 @@ export default class ChatCompletionsLlmImpl extends Service implements LlmServic
       toolCall.function.name += toolDelta.function?.name ?? ''
       toolCall.function.arguments += toolDelta.function?.arguments ?? ''
     }
-    this.ctx.emit('agent/stream', { sessionId: agent.sessionId, delta })
+    return delta
   }
 
   /**

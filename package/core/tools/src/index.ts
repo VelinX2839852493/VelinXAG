@@ -8,14 +8,12 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import type {
     AgentTool,
-    ToolDefinition,
     ToolRunContext,
     agentToolService,
 } from './type.ts'
-import type { Message } from 'llm'
+import type { Message, ToolSchema } from 'llm'
 
 export type {
-    ToolDefinition,
     ToolRunContext,
 } from './type.ts'
 
@@ -61,7 +59,7 @@ export default class agentToolServiceImpl extends Service implements agentToolSe
      * 组装当前已注册的全部工具定义，供模型请求使用。
      * @returns 不含执行函数的工具定义列表。
      */
-    assemble(): ToolDefinition[] {
+    assemble(): ToolSchema[] {
         return [...this.tools.values()].map(tool => tool.definition)
     }
 
